@@ -1,0 +1,34 @@
+{
+  "training_rows": 11800,
+  "unique_food_profiles": 236,
+  "unique_materials": 50,
+  "feedback_logs_included": 0,
+  "label_distribution": {
+    "Conditional": 608,
+    "Unsuitable": 9780,
+    "Suitable": 1412
+  },
+  "selected_model": "RandomForest",
+  "model_comparison": {
+    "DecisionTree": {
+      "cv_accuracy_mean": 0.9935,
+      "cv_macro_f1_mean": 0.9768
+    },
+    "RandomForest": {
+      "cv_accuracy_mean": 0.9864,
+      "cv_macro_f1_mean": 0.955
+    }
+  },
+  "top_feature_importances": {
+    "wvtr_gap_log": 0.2544,
+    "otr_gap_log": 0.237,
+    "log10_mat_wvtr": 0.077,
+    "log10_mat_otr": 0.0602,
+    "log10_target_otr_max": 0.0477,
+    "log10_target_wvtr_max": 0.0359,
+    "moisture_sensitivity_score": 0.0351,
+    "log10_target_otr_min": 0.0351,
+    "uv_barrier_score": 0.0316,
+    "log10_target_wvtr_min": 0.0311
+  }
+}

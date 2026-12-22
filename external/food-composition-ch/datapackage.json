@@ -1,0 +1,286 @@
+{
+  "name": "food-composition-ch",
+  "title": "Swiss Food Composition Database",
+  "format": "csv",
+  "datapackage_version": "1.0.2",
+  "profile": "tabular-data-package",
+  "last_modified": "2017-03-30",
+  "licenses": [
+    {
+      "type": "ODC-PDDL-1.0",
+      "url": "http://opendatacommons.org/licenses/pddl/1.0/"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Federal Food Safety and Veterinary Office FSVO",
+      "web": "http://www.naehrwertdaten.ch/"
+    }
+  ],
+  "resources": [
+    {
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "encoding": "utf-8",
+      "mediatype": "text/csv",
+      "name": "generic-foods",
+      "path": "data/generic-foods.csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "ID",
+            "format": "default",
+            "type": "integer"
+          },
+          {
+            "name": "ID V 4.0",
+            "format": "default",
+            "type": "integer"
+          },
+          {
+            "name": "ID SwissFIR",
+            "format": "default",
+            "type": "integer"
+          },
+          {
+            "name": "name D",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "synonyms D",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "name F",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "synonyms F",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "name I",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "synonyms I",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "name E",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "synonyms E",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "category D",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "category F",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "category I",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "category E",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "specific gravity",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "energy kJ",
+            "format": "default",
+            "type": "integer"
+          },
+          {
+            "name": "unit",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "matrix unit",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "value type",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "source",
+            "format": "default",
+            "type": "string"
+          },
+          {
+            "name": "energy kcal",
+            "format": "default",
+            "type": "integer"
+          },
+          {
+            "name": "record has changed",
+            "format": "default",
+            "type": "integer"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    },
+    {
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "encoding": "utf-8",
+      "mediatype": "text/csv",
+      "name": "branded-foods",
+      "path": "data/branded-foods.csv",
+      "schema": {
+          "fields": [
+          {
+            "name": "ID",
+            "type": "integer",
+            "format": "default"
+          },
+          {
+            "name": "ID V 4.0",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "ID SwissFIR",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "name D",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "synonyms D",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "name F",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "synonyms F",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "name I",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "synonyms I",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "name E",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "synonyms E",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "category D",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "category F",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "category I",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "category E",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "specific gravity",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "energy kJ",
+            "type": "integer",
+            "format": "default"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "matrix unit",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "value type",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "format": "default"
+          },
+          {
+            "name": "energy kcal",
+            "type": "integer",
+            "format": "default"
+          },
+          {
+            "name": "record has changed",
+            "type": "integer",
+            "format": "default"
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    }
+  ],
+  "maintainers":[{
+    "name": "School of Data Switzerland",
+    "web": "https://www.schoolofdata.ch/"
+  }]
+}

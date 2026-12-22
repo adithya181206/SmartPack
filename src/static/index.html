@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartPack AI — Intelligent Food Packaging Studio</title>
+  <style>
+    :root {
+      --bg: #eef3f0;
+      --bg-grad: radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.12), transparent 40%),
+                 radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.10), transparent 42%);
+      --surface: #ffffff;
+      --surface-alt: #f5f9f7;
+      --surface-elevated: #ffffff;
+      --ink: #0f1f17;
+      --muted: #52685c;
+      --primary: #0f7649;
+      --primary-dark: #0a5333;
+      --primary-soft: rgba(15, 118, 73, 0.11);
+      --accent: #0d9488;
+      --ai-glow: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+      --border: #d5e2db;
+      --warn: #b45309;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --bad: #b91c1c;
+      --bad-bg: rgba(239, 68, 68, 0.13);
+      --info: #1d4ed8;
+      --info-bg: rgba(59, 130, 246, 0.13);
+      --shadow: 0 10px 30px rgba(13, 38, 25, 0.07);
+      --radius: 16px;
+      --header-bg: linear-gradient(125deg, #082719 0%, #0f5234 52%, #0c625b 100%);
+      --svg-grid: #e3ece7;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1210;
+      --bg-grad: radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.14), transparent 42%),
+                 radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.10), transparent 44%);
+      --surface: #121c18;
+      --surface-alt: #182520;
+      --surface-elevated: #1c2b25;
+      --ink: #e8f3ed;
+      --muted: #98b0a3;
+      --primary: #22c55e;
+      --primary-dark: #4ade80;
+      --primary-soft: rgba(34, 197, 94, 0.15);
+      --accent: #2dd4bf;
+      --border: #273a32;
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.18);
+      --bad: #f87171;
+      --bad-bg: rgba(239, 68, 68, 0.18);
+      --info: #60a5fa;
+      --info-bg: rgba(59, 130, 246, 0.18);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --header-bg: linear-gradient(125deg, #06150e 0%, #0b2b1d 55%, #0c3330 100%);
+      --svg-grid: #24362e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.5;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in { animation: fadeSlideIn 0.28s ease-out; }
+
+    /* EPIC HERO HEADER */
+    header {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 1.05rem 1.65rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      backdrop-filter: blur(8px);
+    }
+    header h1 { margin: 0; font-size: 1.38rem; letter-spacing: -0.02em; font-weight: 800; }
+    header p { margin: 0.1rem 0 0; opacity: 0.86; font-size: 0.84rem; }
+
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .hdr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      padding: 0.4rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.15s ease;
+    }
+    .hdr-pill:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    .hdr-pill.static-pill { cursor: default; }
+    .hdr-pill.static-pill:hover { background: rgba(255, 255, 255, 0.13); transform: none; }
+
+    .container { max-width: 1380px; margin: 1.15rem auto 2.5rem; padding: 0 1.25rem; }
+
+    /* STREAMLINED PRIMARY NAV */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.15rem;
+    }
+    .nav-tabs {
+      display: inline-flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 0.38rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0.56rem 1.05rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.87rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--ink); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 73, 0.24);
+    }
+
+    /* TWO-STAGE ADAPTIVE SHELL */
+    .advisor-shell { max-width: 1240px; margin: 0 auto; }
+    .advisor-shell.analyzed {
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 1060px) { .advisor-shell.analyzed { grid-template-columns: 1fr; } }
+    .advisor-shell.analyzed #inputPanel { position: sticky; top: 1rem; }
+    @media (max-width: 1060px) { .advisor-shell.analyzed #inputPanel { position: static; } }
+
+    .quick-helpers-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 0.9rem;
+      margin-bottom: 0.9rem;
+      align-items: stretch;
+    }
+    .form-sections-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .quick-helpers-grid, .form-sections-grid { grid-template-columns: 1fr; }
+    }
+    .advisor-shell.analyzed .quick-helpers-grid,
+    .advisor-shell.analyzed .form-sections-grid {
+      grid-template-columns: 1fr;
+      gap: 0.72rem;
+    }
+    .advisor-shell .form-group-box { margin-bottom: 0; height: 100%; display: flex; flex-direction: column; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.3rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      margin: 0 0 0.7rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .section-sub { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.84rem; }
+
+    .form-group-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.82rem 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .ai-box {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(16, 185, 129, 0.09));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .form-group-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary-dark);
+      margin-bottom: 0.55rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .ai-badge {
+      background: var(--ai-glow);
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .search-wrap { position: relative; margin-bottom: 0.6rem; }
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
+      max-height: 250px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+    .search-item {
+      padding: 0.55rem 0.75rem;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .search-item:hover { background: var(--primary-soft); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip-btn:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+    .form-grid > div { min-width: 0; }
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.22rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.48rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.85rem;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .seg-group { display: flex; gap: 0.35rem; }
+    .seg-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0.44rem 0.35rem;
+      border-radius: 8px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .seg-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.78rem 1rem;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 118, 73, 0.28);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-sm {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      padding: 0.34rem 0.72rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .voice-controls { display: flex; gap: 0.45rem; align-items: center; margin-top: 0.45rem; flex-wrap: wrap; }
+    .voice-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.38rem;
+      border: 1px solid rgba(15, 118, 73, 0.38);
+      background: var(--surface);
+      color: var(--primary-dark);
+      padding: 0.44rem 0.78rem;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .voice-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    @keyframes voicePulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+      70% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .voice-btn.recording {
+      background: #dc2626;
+      color: #fff;
+      border-color: #b91c1c;
+      animation: voicePulse 1.3s infinite;
+    }
+
+    /* DASHBOARD RESULTS */
+    .result-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.85rem;
+      margin-bottom: 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-material {
+      display: flex;
+      gap: 1.15rem;
+      align-items: center;
+      background: linear-gradient(135deg, var(--surface-alt) 0%, var(--primary-soft) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.95rem;
+    }
+    @media (max-width: 720px) { .hero-material { flex-direction: column; align-items: flex-start; } }
+    .hero-mat-img {
+      width: 220px;
+      height: 164px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: zoom-in;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.78rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-label { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.04rem; font-weight: 800; color: var(--primary-dark); margin-top: 0.22rem; }
+    .kpi-sub { font-size: 0.77rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .eco-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.78rem 1rem;
+    }
+
+    .sub-tabs {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.65rem;
+      margin-bottom: 0.95rem;
+    }
+    .sub-tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      padding: 0.44rem 0.88rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .rec-card {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 13px;
+      padding: 0.98rem 1.08rem;
+      margin-bottom: 0.88rem;
+      background: var(--surface-elevated);
+    }
+    .rec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+    .rec-main-row { display: flex; gap: 0.95rem; align-items: flex-start; }
+    @media (max-width: 640px) { .rec-main-row { flex-direction: column; } }
+    .mat-thumb {
+      width: 132px;
+      height: 98px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+      cursor: zoom-in;
+    }
+    .mat-thumb-sm {
+      width: 44px;
+      height: 36px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      vertical-align: middle;
+      cursor: zoom-in;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.16rem 0.54rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      margin: 0.14rem 0.24rem 0.14rem 0;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .badge-eco { background: var(--primary-soft); color: var(--primary-dark); border-color: transparent; }
+    .badge-git { background: var(--info-bg); color: var(--info); border-color: transparent; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .badge-bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+
+    .score-pill {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      padding: 0.32rem 0.78rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.5rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.58rem 0.78rem;
+      margin: 0.62rem 0;
+      font-size: 0.81rem;
+    }
+    ul.clean-list { margin: 0.35rem 0 0.2rem 1.15rem; padding: 0; }
+    ul.clean-list li { margin-bottom: 0.22rem; font-size: 0.87rem; }
+
+    /* MODAL / DRAWER FOR SECONDARY TOOLS & LIGHTBOX */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 14, 10, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 1.5rem;
+      backdrop-filter: blur(4px);
+    }
+    .lightbox-box {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.1rem;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .lightbox-box img { width: 100%; max-height: 380px; object-fit: contain; border-radius: 10px; background: #fff; }
+
+    .tools-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 1180px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border-bottom: 1px solid var(--border); text-align: left; padding: 0.52rem 0.65rem; vertical-align: top; }
+    th { background: var(--surface-alt); font-weight: 700; position: sticky; top: 0; }
+    .table-scroll { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .bar-track { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 999px; height: 10px; overflow: hidden; margin-top: 0.25rem; }
+    .bar-fill { background: linear-gradient(90deg, var(--primary), var(--accent)); height: 100%; border-radius: 999px; }
+    .svg-box { width: 100%; overflow-x: auto; }
+    .layout-2col { display: grid; grid-template-columns: 390px 1fr; gap: 1.15rem; align-items: start; }
+    @media (max-width: 960px) { .layout-2col { grid-template-columns: 1fr; } }
+
+    .form-error {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.82rem;
+      margin-top: 0.55rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f1f17;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      z-index: 160;
+    }
+    @media print {
+      header, .top-bar, .no-print, .sub-tabs { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-icon">&#127793;</div>
+        <div>
+          <h1>SmartPack AI</h1>
+          <p>Intelligent Food Packaging Recommendation &amp; Shelf-Life Studio</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="hdr-pill static-pill" id="aiEngineStatus">Loading AI...</span>
+        <button type="button" class="hdr-pill" onclick="openToolsModal('datasets')">&#128202; Data &amp; ML Lab</button>
+        <button type="button" class="hdr-pill" id="themeToggleBtn" onclick="toggleTheme()">&#9790; Dark Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="top-bar no-print">
+      <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('advisor', this)">Packaging Advisor</button>
+        <button class="tab-btn" onclick="switchTab('map', this)">Compare &amp; Permeability Map</button>
+        <button class="tab-btn" onclick="switchTab('aihub', this)">AI Consultant Studio</button>
+      </nav>
+      <div class="muted" id="datasetSummaryLine"></div>
+    </div>
+
+    <!-- TAB 1: PACKAGING ADVISOR (CORE FUNCTIONAL WORKSPACE) -->
+    <section id="tab-advisor">
+      <div id="advisorShell" class="advisor-shell">
+        <div id="inputPanel" class="card no-print anim-in">
+          <div class="card-title">
+            <span>Enter Food Commodity &amp; Storage Details</span>
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <span id="completionBadge" class="badge">0 / 12 fields</span>
+              <button type="button" class="btn-sm" onclick="resetForm()">Clear</button>
+            </div>
+          </div>
+
+          <div class="quick-helpers-grid">
+            <div class="form-group-box ai-box">
+              <div class="form-group-title">
+                <span>AI Quick Fill &amp; Voice Assistant</span>
+                <span class="ai-badge">ANY LANGUAGE</span>
+              </div>
+              <label for="aiPromptInput">Type or speak in English, Telugu, Hindi, Tamil, or any language</label>
+              <textarea id="aiPromptInput" rows="2" placeholder="e.g., Bananas exported for 2 weeks, or speak in తెలుగు / हिन्दी / English..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); parseWithAI();}"></textarea>
+              <div class="voice-controls">
+                <button type="button" class="btn-sm" id="aiParseBtn" style="flex:1;padding:0.46rem;font-weight:700;" onclick="parseWithAI()">Auto-Fill Form</button>
+                <button type="button" class="voice-btn" id="voiceInputBtn" title="Speak food & storage details in any language" onclick="toggleVoiceInput()">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                  <span id="voiceInputLabel">Voice Input</span>
+                </button>
+                <select id="voiceLangSelect" title="Speech Language" style="width:auto;min-width:138px;padding:0.4rem 0.5rem;font-size:0.78rem;">
+                  <option value="auto" selected>Auto (Any Lang)</option>
+                  <option value="te-IN">Telugu (తెలుగు)</option>
+                  <option value="hi-IN">Hindi (हिन्दी)</option>
+                  <option value="ta-IN">Tamil (தமிழ்)</option>
+                  <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+                  <option value="ml-IN">Malayalam (മലയാളം)</option>
+                  <option value="mr-IN">Marathi (मराठी)</option>
+                  <option value="bn-IN">Bengali (বাংলা)</option>
+                  <option value="en-IN">English (India)</option>
+                  <option value="en-US">English (US)</option>
+                  <option value="es-ES">Spanish</option>
+                  <option value="fr-FR">French</option>
+                </select>
+              </div>
+              <div id="aiParseNote" class="muted hidden" style="margin-top:0.4rem;font-size:0.78rem;padding:0.42rem 0.55rem;border-radius:8px;"></div>
+            </div>
+
+            <div class="form-group-box">
+              <div class="form-group-title">Quick Food Lookup (1,510+ Global &amp; IFCT Foods)</div>
+              <div class="search-wrap">
+                <label for="foodQuickSearch">Search Food Database</label>
+                <input id="foodQuickSearch" placeholder="Search guava, dates, oats, salmon, turmeric, chips..." oninput="searchFoodsLive()" autocomplete="off" />
+                <div id="foodSearchDropdown" class="search-results hidden"></div>
+              </div>
+              <label>Or Load Sample Commodity</label>
+              <div class="chip-row" id="quickChips"></div>
+            </div>
+          </div>
+
+          <div class="form-sections-grid">
+            <div class="form-group-box">
+              <div class="form-group-title">1. Commodity &amp; Composition</div>
+              <div class="form-grid">
+                <div class="full">
+                  <label for="commodity_name">Commodity Name *</label>
+                  <input id="commodity_name" placeholder="e.g., Potato Chips, Bananas" oninput="updateCompletionBadge()" />
+                </div>
+                <div class="full">
+                  <label for="commodity_category">Commodity Category *</label>
+                  <select id="commodity_category" onchange="updateCompletionBadge()">
+                    <option value="" selected>-- Select category --</option>
+                    <option value="auto">Auto-detect from inputs</option>
+                    <option value="fresh_produce">Fresh Fruits / Vegetables / Salads</option>
+                    <option value="bakery">Bakery Products</option>
+                    <option value="cheese_dairy">Cheese / Dairy</option>
+                    <option value="fresh_meat">Fresh Meat / Seafood (MAP)</option>
+                    <option value="processed_meat_map">Processed / Cured Meat (MAP)</option>
+                    <option value="nuts_oily_snacks">Nuts / Oily &amp; Crispy Snacks</option>
+                    <option value="dry_hygroscopic_powder">Dry Hygroscopic Powder / Instant Mix</option>
+                    <option value="spices_coffee_tea">Spices / Coffee / Tea (Aroma &amp; UV)</option>
+                    <option value="sauces_pickles_oils">Sauces / Pickles / Oils (Acid &amp; Liquid)</option>
+                    <option value="baby_food">Baby Food / Infant Formula</option>
+                    <option value="grains_legumes">Grains / Oats / Pasta / Pulses</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="moisture_content_pct">Moisture (%) *</label>
+                  <input id="moisture_content_pct" type="number" step="0.1" min="0" max="100" placeholder="e.g., 2.5" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="fat_oil_content_pct">Oil / Fat (%) *</label>
+                  <input id="fat_oil_content_pct" type="number" step="0.1" min="0" max="100" placeholder="e.g., 35.0" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="ph">pH (1–14) *</label>
+                  <input id="ph" type="number" step="0.1" min="1" max="14" placeholder="e.g., 6.0" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="respiration_rate">Respiration *</label>
+                  <select id="respiration_rate" onchange="updateCompletionBadge()">
+                    <option value="" selected>-- Select --</option>
+                    <option value="none">None (non-respiring)</option>
+                    <option value="low">Low (apples, potatoes)</option>
+                    <option value="medium">Medium (tomatoes, bananas)</option>
+                    <option value="high">High (berries, avocados)</option>
+                    <option value="very_high">Very High (cut salads)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group-box">
+              <div class="form-group-title">2. Storage &amp; Distribution</div>
+              <div class="form-grid">
+                <div class="full">
+                  <label>Storage Mode *</label>
+                  <div class="seg-group">
+                    <button type="button" class="seg-btn" data-storage="ambient" onclick="setStorageMode('ambient', 25)">Ambient</button>
+                    <button type="button" class="seg-btn" data-storage="chilled" onclick="setStorageMode('chilled', 4)">Chilled</button>
+                    <button type="button" class="seg-btn" data-storage="frozen" onclick="setStorageMode('frozen', -18)">Frozen</button>
+                  </div>
+                  <input type="hidden" id="storage_type" value="" />
+                </div>
+                <div>
+                  <label for="storage_temp_c">Temp (&deg;C) *</label>
+                  <input id="storage_temp_c" type="number" step="0.5" placeholder="e.g., 25" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="relative_humidity_pct">Humidity (% RH) *</label>
+                  <input id="relative_humidity_pct" type="number" step="1" min="5" max="100" placeholder="e.g., 60" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="desired_shelf_life_days">Shelf Life (days) *</label>
+                  <input id="desired_shelf_life_days" type="number" min="1" max="1095" placeholder="e.g., 120" oninput="updateCompletionBadge()" />
+                </div>
+                <div>
+                  <label for="transportation_conditions">Transport *</label>
+                  <select id="transportation_conditions" onchange="updateCompletionBadge()">
+                    <option value="" selected>-- Select --</option>
+                    <option value="local_gentle">Local / Gentle</option>
+                    <option value="regional_standard">Regional Standard</option>
+                    <option value="long_distance_rough">Long-Distance / Rough</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group-box" style="justify-content:space-between;">
+              <div>
+                <div class="form-group-title">3. Goal &amp; Batch Scale *</div>
+                <label for="sustainability_preference">Optimization Priority *</label>
+                <select id="sustainability_preference" onchange="updateCompletionBadge()">
+                  <option value="" selected>-- Select optimization goal --</option>
+                  <option value="balanced">Balanced (Barrier + Eco)</option>
+                  <option value="eco_first">Eco-First (Compostable / Recyclable)</option>
+                  <option value="performance_first">Maximum Shelf-Life Performance</option>
+                  <option value="cost_optimized">Cost-Optimized Value</option>
+                </select>
+                <div class="form-grid" style="margin-top:0.55rem;">
+                  <div>
+                    <label for="pack_weight_g">Pack Weight (g)</label>
+                    <input id="pack_weight_g" type="number" min="5" max="50000" value="250" />
+                  </div>
+                  <div>
+                    <label for="batch_quantity">Batch Units</label>
+                    <input id="batch_quantity" type="number" min="1" max="5000000" value="1000" />
+                  </div>
+                </div>
+                <p class="muted" style="margin:0.6rem 0 0;font-size:0.78rem;">
+                  Fill all <strong>12 required fields</strong> and click below to generate packaging specs, batch costing &amp; compliance notes.
+                </p>
+              </div>
+              <div>
+                <div id="formError" class="form-error hidden"></div>
+                <div style="margin-top:0.85rem;">
+                  <button type="button" class="btn-primary" onclick="runRecommendation()">Analyze &amp; Recommend</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT OUTPUT AREA -->
+        <div id="outputCol" class="hidden anim-in">
+          <div id="resultsPanel">
+            <div class="card">
+              <div class="result-banner">
+                <div>
+                  <h2 id="resCommodityTitle" style="margin:0 0 0.25rem;font-size:1.25rem;"></h2>
+                  <div id="resInputChips"></div>
+                </div>
+                <div class="no-print" style="display:flex; gap:0.4rem;">
+                  <button class="btn-sm" onclick="exportSpecJson()">Export JSON</button>
+                  <button class="btn-sm" onclick="window.print()">Print Spec</button>
+                </div>
+              </div>
+
+              <div id="topMaterialHero" class="hero-material"></div>
+              <div id="kpiGrid" class="kpi-grid"></div>
+              <div id="specsDetail" class="metrics-strip"></div>
+              <div id="ecoBanner" class="eco-banner"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>Production Costing, Spoilage Risk &amp; Compliance</span>
+                <button type="button" class="btn-sm no-print" onclick="copyRfqSpec()">Copy Supplier RFQ Spec</button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.85rem;">
+                <div class="form-group-box" style="margin-bottom:0;">
+                  <div class="form-group-title">Spoilage Risk Drivers</div>
+                  <div id="spoilageRiskBox"></div>
+                </div>
+                <div class="form-group-box" style="margin-bottom:0;">
+                  <div class="form-group-title">Batch Costing &amp; Pack Geometry</div>
+                  <div id="batchCostBox"></div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.85rem;margin-top:0.85rem;">
+                <div class="form-group-box" style="margin-bottom:0;">
+                  <div class="form-group-title">Machine &amp; Heat-Sealing Setup</div>
+                  <div id="sealingGuideBox"></div>
+                </div>
+                <div class="form-group-box" style="margin-bottom:0;">
+                  <div class="form-group-title">FDA / EU / FSSAI Compliance Notes</div>
+                  <div id="complianceNotesBox"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sub-tabs no-print">
+                <button class="sub-tab-btn active" id="st-top" onclick="switchResultSub('top', this)">Top Recommendations</button>
+                <button class="sub-tab-btn" id="st-ai" onclick="switchResultSub('ai', this)">AI Consultant &amp; Q&amp;A</button>
+                <button class="sub-tab-btn" id="st-eco" onclick="switchResultSub('eco', this)">Eco Alternatives</button>
+                <button class="sub-tab-btn" id="st-bad" onclick="switchResultSub('bad', this)">Screened-Out Materials</button>
+                <button class="sub-tab-btn" id="st-inline-map" onclick="switchResultSub('inline-map', this)">Permeability Map</button>
+              </div>
+
+              <div id="res-sub-top"><div id="recsContainer"></div></div>
+              <div id="res-sub-ai" class="hidden">
+                <div id="inlineAIConsultant"></div>
+              </div>
+              <div id="res-sub-eco" class="hidden"><div id="ecoContainer"></div></div>
+              <div id="res-sub-bad" class="hidden"><div id="badContainer"></div></div>
+              <div id="res-sub-inline-map" class="hidden">
+                <p class="section-sub">Interactive log-log permeability plot showing all materials in the catalog against the green target safe zone.</p>
+                <div class="svg-box" id="inlineSvgWrap"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPARE & PERMEABILITY MAP -->
+    <section id="tab-map" class="hidden anim-in">
+      <div class="card">
+        <div class="card-title">
+          <span>Side-by-Side Material Comparison</span>
+          <button class="btn-sm" onclick="clearCompare()">Reset Selection</button>
+        </div>
+        <div id="compareContainer" class="muted">Analyze a commodity first, then click "+ Compare" on up to 3 recommended materials.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>OTR vs. WVTR Permeability Safe-Zone Map</span>
+          <span class="muted">Green dashed rectangle = Target safe barrier window</span>
+        </div>
+        <div class="svg-box" id="permeabilitySvgWrap">
+          <p class="muted">Run an analysis in Packaging Advisor first to view the interactive permeability map.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Batch Traceability Specification Card</span></div>
+        <div id="traceabilityBox" class="muted">Run an analysis to generate the traceability card.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DEDICATED AI CONSULTANT STUDIO -->
+    <section id="tab-aihub" class="hidden anim-in">
+      <div class="card">
+        <div class="card-title">
+          <span>SmartPack AI Packaging Consultant &amp; Q&amp;A</span>
+          <span class="ai-badge">GEMINI 2.5 + 3.0</span>
+        </div>
+        <p class="section-sub">Get plain-language packaging advice, pouch format recommendations, sealing tips, and multilingual Q&amp;A grounded in your active food analysis.</p>
+
+        <div style="display:flex;gap:0.65rem;flex-wrap:wrap;margin-bottom:0.9rem;align-items:end;">
+          <div style="min-width:190px;">
+            <label for="aiAudience">Explanation Style</label>
+            <select id="aiAudience" onchange="refreshAIAdvice()">
+              <option value="farmer_startup">Simple (Farmer / Startup)</option>
+              <option value="general" selected>Balanced (All Users)</option>
+              <option value="food_engineer">Technical (Food Engineer)</option>
+            </select>
+          </div>
+          <div style="min-width:170px;">
+            <label for="aiLanguage">Language</label>
+            <select id="aiLanguage" onchange="refreshAIAdvice()">
+              <option value="English" selected>English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Telugu">Telugu</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+            </select>
+          </div>
+          <button type="button" class="btn-sm" onclick="refreshAIAdvice()" style="padding:0.5rem 0.9rem;">Regenerate Advice</button>
+        </div>
+
+        <div id="aiConsultantBox" class="muted">Analyze a food commodity in Packaging Advisor first to generate tailored AI consultant guidance, or ask a general question below.</div>
+
+        <div class="form-group-box ai-box" style="margin-top:1rem;">
+          <div class="form-group-title">Ask SmartPack AI Anything (Voice or Text in Any Language)</div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <input id="aiChatInput" style="flex:1;min-width:220px;" placeholder="Type or speak a question in English, Telugu, Hindi, etc..." onkeydown="if(event.key==='Enter') askAIChat()" />
+            <button type="button" class="voice-btn" id="voiceChatBtn" title="Speak your question in any language" onclick="toggleVoiceChat()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              <span id="voiceChatLabel">Speak</span>
+            </button>
+            <button type="button" class="btn-sm" onclick="askAIChat()" style="white-space:nowrap;padding:0.5rem 1rem;background:var(--primary);color:#fff;border-color:var(--primary);">Ask AI</button>
+          </div>
+          <div id="aiChatBox" style="margin-top:0.65rem;"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SECONDARY RESEARCH & ML TOOLS MODAL (Tucked neatly aside from main UX) -->
+  <div id="toolsModal" class="lightbox hidden" onclick="if(event.target===this) closeToolsModal()">
+    <div class="tools-drawer">
+      <div class="card-title" style="margin-bottom:0.85rem;">
+        <span>Research, Datasets &amp; ML Lab (Back-Office Tools)</span>
+        <button type="button" class="btn-sm" onclick="closeToolsModal()">Close</button>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="tt-datasets" onclick="switchToolsTab('datasets', this)">Datasets Explorer</button>
+        <button class="sub-tab-btn" id="tt-feedback" onclick="switchToolsTab('feedback', this)">Lab Feedback &amp; Active Learning</button>
+        <button class="sub-tab-btn" id="tt-metrics" onclick="switchToolsTab('metrics', this)">ML Model Evaluation</button>
+      </div>
+
+      <!-- Drawer Tab 1: Datasets -->
+      <div id="tools-datasets">
+        <div class="chip-row" style="margin-bottom:0.75rem;">
+          <button class="chip-btn" onclick="showDatasetSub('foods')">Food Commodities (1,510+)</button>
+          <button class="chip-btn" onclick="showDatasetSub('materials')">Packaging Materials (50)</button>
+          <button class="chip-btn" onclick="showDatasetSub('obs')">Git Lab Observations (197)</button>
+        </div>
+
+        <div id="sub-foods">
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <input id="dsFoodSearch" placeholder="Search 1,510+ global & IFCT foods..." oninput="loadFoodsTable()" style="max-width:280px;" />
+            <select id="dsFoodCat" onchange="loadFoodsTable()" style="max-width:220px;">
+              <option value="">All Categories</option>
+              <option value="fresh_produce">Fresh Produce</option>
+              <option value="bakery">Bakery</option>
+              <option value="cheese_dairy">Cheese / Dairy</option>
+              <option value="fresh_meat">Fresh Meat / Fish</option>
+              <option value="processed_meat_map">Processed Meat</option>
+              <option value="nuts_oily_snacks">Nuts &amp; Snacks</option>
+              <option value="dry_hygroscopic_powder">Dry Powders / Instant Mix</option>
+              <option value="spices_coffee_tea">Spices / Coffee / Tea</option>
+              <option value="sauces_pickles_oils">Sauces / Pickles / Oils</option>
+              <option value="grains_legumes">Grains &amp; Pulses</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Food Commodity</th><th>Source Category</th><th>Moisture %</th><th>Fat %</th><th>pH</th><th>Respiration</th><th>Storage</th><th>Action</th></tr></thead>
+              <tbody id="foodsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="sub-materials" class="hidden">
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <input id="matSearch" placeholder="Filter materials..." oninput="loadMaterialsTable()" style="max-width:240px;" />
+            <select id="matSourceFilter" onchange="loadMaterialsTable()" style="max-width:220px;">
+              <option value="">All Sources</option>
+              <option value="Food-Pack-Mapper">Food-Pack-Mapper (git)</option>
+              <option value="packaging_science_reference">Reference Laminates</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:0.35rem;margin:0;"><input type="checkbox" id="matEcoOnly" onchange="loadMaterialsTable()" style="width:auto;" /> Eco only</label>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Material</th><th>Category</th><th>OTR</th><th>WVTR</th><th>Eco Score</th><th>Cost Tier</th><th>Git Obs</th><th>End of Life</th></tr></thead>
+              <tbody id="materialsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="sub-obs" class="hidden">
+          <div style="display:flex; gap:0.6rem; margin-bottom:0.75rem;">
+            <input id="obsSearch" placeholder="Filter by base material..." oninput="loadObsTable()" style="max-width:340px;" />
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Base Material</th><th>Type</th><th>Secondary</th><th>OTR</th><th>WVTR</th><th>Temp</th><th>RH</th><th>Source Paper</th></tr></thead>
+              <tbody id="obsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drawer Tab 2: Lab Feedback -->
+      <div id="tools-feedback" class="hidden">
+        <div class="layout-2col">
+          <div class="form-group-box">
+            <div class="form-group-title">Log Experimental Packaging Trial</div>
+            <div class="form-grid">
+              <div class="full"><label for="fb_commodity">Commodity Tested</label><input id="fb_commodity" placeholder="e.g., Potato Chips" /></div>
+              <div class="full"><label for="fb_material_id">Material Tested</label><select id="fb_material_id"></select></div>
+              <div><label for="fb_observed_days">Observed Days</label><input id="fb_observed_days" type="number" value="135" /></div>
+              <div>
+                <label for="fb_expert_label">Verdict</label>
+                <select id="fb_expert_label"><option value="Suitable">Suitable</option><option value="Conditional">Conditional</option><option value="Unsuitable">Unsuitable</option></select>
+              </div>
+              <div>
+                <label for="fb_moisture_issue">Moisture Issue</label>
+                <select id="fb_moisture_issue"><option value="none">None</option><option value="mild">Mild</option><option value="severe">Severe</option></select>
+              </div>
+              <div>
+                <label for="fb_oxidation_issue">Oxidation Issue</label>
+                <select id="fb_oxidation_issue"><option value="none">None</option><option value="mild">Mild</option><option value="severe">Severe</option></select>
+              </div>
+              <div class="full"><label for="fb_notes">Lab Notes</label><textarea id="fb_notes" rows="2"></textarea></div>
+            </div>
+            <button class="btn-primary" style="margin-top:0.7rem;" onclick="submitFeedback()">Save Trial Observation</button>
+            <button class="btn-sm" style="width:100%;margin-top:0.5rem;padding:0.5rem;" onclick="retrainModel()">Retrain ML Model with Logs</button>
+          </div>
+          <div>
+            <div class="form-group-box" style="margin-bottom:0.8rem;">
+              <div class="form-group-title">Active Learning: Uncertain Cases</div>
+              <div id="activeLearningBox" class="muted">Run a commodity analysis first to inspect uncertain cases.</div>
+            </div>
+            <div class="form-group-box">
+              <div class="form-group-title">Recorded Experimental Trials</div>
+              <div id="feedbackLogsBox"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drawer Tab 3: ML Metrics -->
+      <div id="tools-metrics" class="hidden">
+        <div id="metricsContainer" class="muted">Loading model evaluation...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX -->
+  <div id="imgModal" class="lightbox hidden" onclick="if(event.target===this) closeImgModal()">
+    <div class="lightbox-box">
+      <img id="imgModalSrc" src="" alt="" />
+      <h3 id="imgModalTitle" style="margin:0.65rem 0 0.2rem;font-size:1.05rem;"></h3>
+      <p id="imgModalSub" class="muted" style="margin:0 0 0.75rem;"></p>
+      <button type="button" class="btn-sm" onclick="closeImgModal()">Close Preview</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let presets = {};
+    let lastResult = null;
+    let compareList = [];
+    let allMaterialsCache = [];
+
+    /* THEME (LIGHT / DARK MODE) */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('smartpack_theme', theme);
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.innerHTML = theme === 'dark' ? '&#9728; Light Mode' : '&#9790; Dark Mode';
+      if (lastResult) {
+        renderPermeabilitySvg('inlineSvgWrap', lastResult);
+        renderPermeabilitySvg('permeabilitySvgWrap', lastResult);
+      }
+    }
+
+    function toggleTheme() {
+      const curr = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(curr === 'dark' ? 'light' : 'dark');
+    }
+
+    function openImgModal(src, title, sub) {
+      document.getElementById('imgModalSrc').src = src;
+      document.getElementById('imgModalTitle').textContent = title;
+      document.getElementById('imgModalSub').textContent = sub;
+      document.getElementById('imgModal').classList.remove('hidden');
+    }
+
+    function closeImgModal() {
+      document.getElementById('imgModal').classList.add('hidden');
+    }
+
+    function openToolsModal(subTab) {
+      document.getElementById('toolsModal').classList.remove('hidden');
+      const btnMap = { datasets: 'tt-datasets', feedback: 'tt-feedback', metrics: 'tt-metrics' };
+      switchToolsTab(subTab || 'datasets', document.getElementById(btnMap[subTab] || 'tt-datasets'));
+    }
+
+    function closeToolsModal() {
+      document.getElementById('toolsModal').classList.add('hidden');
+    }
+
+    function switchToolsTab(tab, btn) {
+      ['datasets', 'feedback', 'metrics'].forEach(t => {
+        document.getElementById('tools-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('#toolsModal .sub-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tab === 'datasets') { loadFoodsTable(); loadMaterialsTable(); loadObsTable(); }
+      if (tab === 'feedback') loadFeedbackTab();
+      if (tab === 'metrics') loadMetrics();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function switchTab(tab, btn) {
+      ['advisor', 'map', 'aihub'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tab === 'map') renderMapAndCompare();
+    }
+
+    function switchResultSub(sub, btn) {
+      ['top', 'ai', 'eco', 'bad', 'inline-map'].forEach(s => {
+        document.getElementById('res-sub-' + s).classList.toggle('hidden', s !== sub);
+      });
+      document.querySelectorAll('#resultsPanel .sub-tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (sub === 'inline-map' && lastResult) renderPermeabilitySvg('inlineSvgWrap', lastResult);
+      if (sub === 'ai') syncInlineAI();
+    }
+
+    function syncInlineAI() {
+      const src = document.getElementById('aiConsultantBox').innerHTML;
+      document.getElementById('inlineAIConsultant').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
+          <span class="muted">Tailored to <strong>${document.getElementById('aiAudience').value}</strong> in <strong>${document.getElementById('aiLanguage').value}</strong></span>
+          <button type="button" class="btn-sm" onclick="switchTab('aihub', document.querySelectorAll('.nav-tabs .tab-btn')[2])">Open Full AI Studio &amp; Q&amp;A</button>
+        </div>
+        ${src}
+      `;
+    }
+
+    function showDatasetSub(sub) {
+      ['foods', 'materials', 'obs'].forEach(s => {
+        document.getElementById('sub-' + s).classList.toggle('hidden', s !== sub);
+      });
+    }
+
+    function setStorageMode(mode, defaultTemp) {
+      document.getElementById('storage_type').value = mode;
+      if (defaultTemp !== undefined && defaultTemp !== null) {
+        document.getElementById('storage_temp_c').value = defaultTemp;
+      }
+      document.querySelectorAll('.seg-btn[data-storage]').forEach(b => {
+        b.classList.toggle('active', b.dataset.storage === mode);
+      });
+      updateCompletionBadge();
+    }
+
+    function updateCompletionBadge() {
+      const requiredIds = [
+        'commodity_name', 'commodity_category', 'moisture_content_pct', 'fat_oil_content_pct',
+        'ph', 'respiration_rate', 'storage_type', 'storage_temp_c', 'relative_humidity_pct',
+        'desired_shelf_life_days', 'transportation_conditions', 'sustainability_preference'
+      ];
+      const filled = requiredIds.filter(id => document.getElementById(id).value.trim() !== '').length;
+      const badge = document.getElementById('completionBadge');
+      badge.textContent = `${filled} / 12 fields`;
+      badge.className = filled === 12 ? 'badge badge-eco' : 'badge';
+      if (filled === 12) document.getElementById('formError').classList.add('hidden');
+    }
+
+    function resetForm() {
+      document.getElementById('aiPromptInput').value = '';
+      document.getElementById('aiParseNote').classList.add('hidden');
+      document.getElementById('aiChatBox').innerHTML = '';
+      document.getElementById('foodQuickSearch').value = '';
+      document.getElementById('commodity_name').value = '';
+      document.getElementById('commodity_category').value = '';
+      document.getElementById('moisture_content_pct').value = '';
+      document.getElementById('fat_oil_content_pct').value = '';
+      document.getElementById('ph').value = '';
+      document.getElementById('respiration_rate').value = '';
+      document.getElementById('desired_shelf_life_days').value = '';
+      document.getElementById('storage_type').value = '';
+      document.querySelectorAll('.seg-btn[data-storage]').forEach(b => b.classList.remove('active'));
+      document.getElementById('storage_temp_c').value = '';
+      document.getElementById('relative_humidity_pct').value = '';
+      document.getElementById('transportation_conditions').value = '';
+      document.getElementById('sustainability_preference').value = '';
+      document.getElementById('formError').classList.add('hidden');
+      document.getElementById('outputCol').classList.add('hidden');
+      document.getElementById('advisorShell').classList.remove('analyzed');
+      lastResult = null;
+      compareList = [];
+      updateCompletionBadge();
+    }
+
+    async function init() {
+      applyTheme(localStorage.getItem('smartpack_theme') || 'light');
+      const [hRes, pRes, mRes] = await Promise.all([
+        fetch('/api/health'),
+        fetch('/api/presets'),
+        fetch('/api/materials')
+      ]);
+      const health = await hRes.json();
+      const pData = await pRes.json();
+      const mData = await mRes.json();
+
+      presets = pData.presets || {};
+      allMaterialsCache = mData.materials || [];
+
+      document.getElementById('aiEngineStatus').textContent = health.gemini_ai_active
+        ? 'Gemini AI + Random Forest Active'
+        : 'Random Forest Active';
+      document.getElementById('datasetSummaryLine').textContent =
+        `${health.foods_loaded} Foods • ${health.materials_loaded} Materials • ${health.git_observations_loaded} Lab Records`;
+
+      const chips = document.getElementById('quickChips');
+      chips.innerHTML = Object.keys(presets).slice(0, 5).map(name =>
+        `<button type="button" class="chip-btn" onclick="applyPreset('${name.replace(/'/g, "\\'")}')">${name}</button>`
+      ).join('');
+
+      const fbSel = document.getElementById('fb_material_id');
+      fbSel.innerHTML = allMaterialsCache.map(m =>
+        `<option value="${m.material_id}">${m.display_name}</option>`
+      ).join('');
+      updateCompletionBadge();
+    }
+
+    function applyPreset(name) {
+      const p = presets[name];
+      if (!p) return;
+      fillFoodForm(p);
+      showToast(`Filled form for "${name}" — choose Optimization Goal & click Analyze & Recommend`);
+    }
+
+    function fillFoodForm(f) {
+      ['commodity_name', 'commodity_category', 'moisture_content_pct', 'fat_oil_content_pct', 'ph',
+       'respiration_rate', 'desired_shelf_life_days', 'storage_temp_c', 'relative_humidity_pct', 'transportation_conditions',
+       'pack_weight_g', 'batch_quantity']
+        .forEach(k => {
+          const el = document.getElementById(k);
+          if (el && f[k] !== undefined && f[k] !== null) el.value = f[k];
+        });
+      if (f.storage_type) {
+        document.getElementById('storage_type').value = f.storage_type;
+        document.querySelectorAll('.seg-btn[data-storage]').forEach(b => {
+          b.classList.toggle('active', b.dataset.storage === f.storage_type);
+        });
+      }
+      document.getElementById('fb_commodity').value = f.commodity_name || '';
+      document.getElementById('formError').classList.add('hidden');
+      updateCompletionBadge();
+    }
+
+    let searchTimer = null;
+    function searchFoodsLive() {
+      clearTimeout(searchTimer);
+      const q = document.getElementById('foodQuickSearch').value.trim();
+      const dd = document.getElementById('foodSearchDropdown');
+      if (q.length < 2) { dd.classList.add('hidden'); return; }
+      searchTimer = setTimeout(async () => {
+        const res = await fetch(`/api/foods?search=${encodeURIComponent(q)}&limit=12`);
+        const data = await res.json();
+        if (!data.foods.length) {
+          dd.innerHTML = '<div class="search-item muted">No matching foods found</div>';
+        } else {
+          dd.innerHTML = data.foods.map(f => `
+            <div class="search-item" onclick='selectFoodFromSearch(${JSON.stringify(f).replace(/'/g, "&#39;")})'>
+              <strong>${f.commodity_name}</strong><br/>
+              <span class="muted">${f.source_category} &bull; Moisture ${f.moisture_content_pct}% &bull; Fat ${f.fat_oil_content_pct}% &bull; ${f.storage_type}</span>
+            </div>
+          `).join('');
+        }
+        dd.classList.remove('hidden');
+      }, 180);
+    }
+
+    function selectFoodFromSearch(foodObj) {
+      document.getElementById('foodSearchDropdown').classList.add('hidden');
+      document.getElementById('foodQuickSearch').value = foodObj.commodity_name;
+      fillFoodForm(foodObj);
+      showToast(`Filled form for "${foodObj.commodity_name}" — complete remaining fields and click Analyze & Recommend`);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrap')) {
+        document.getElementById('foodSearchDropdown').classList.add('hidden');
+      }
+    });
+
+    function readValidatedPayload() {
+      const errBox = document.getElementById('formError');
+      const requiredChecks = [
+        ['commodity_name', 'Commodity Name', v => v.trim() !== ''],
+        ['commodity_category', 'Commodity Category', v => v !== ''],
+        ['moisture_content_pct', 'Moisture (%)', v => v !== '' && !Number.isNaN(parseFloat(v))],
+        ['fat_oil_content_pct', 'Oil / Fat (%)', v => v !== '' && !Number.isNaN(parseFloat(v))],
+        ['ph', 'pH', v => v !== '' && !Number.isNaN(parseFloat(v))],
+        ['respiration_rate', 'Respiration Rate', v => v !== ''],
+        ['storage_type', 'Storage Mode', v => v !== ''],
+        ['storage_temp_c', 'Storage Temp', v => v !== '' && !Number.isNaN(parseFloat(v))],
+        ['relative_humidity_pct', 'Humidity (% RH)', v => v !== '' && !Number.isNaN(parseFloat(v))],
+        ['desired_shelf_life_days', 'Target Shelf Life', v => v !== '' && !Number.isNaN(parseInt(v, 10))],
+        ['transportation_conditions', 'Transport Stress', v => v !== ''],
+        ['sustainability_preference', 'Optimization Goal', v => v !== '']
+      ];
+
+      const missing = requiredChecks
+        .filter(([id, , check]) => !check(document.getElementById(id).value))
+        .map(([, label]) => label);
+
+      if (missing.length) {
+        errBox.textContent = `Please complete all fields before analyzing. Missing: ${missing.join(', ')}.`;
+        errBox.classList.remove('hidden');
+        return null;
+      }
+      errBox.classList.add('hidden');
+      return {
+        commodity_name: document.getElementById('commodity_name').value.trim(),
+        commodity_category: document.getElementById('commodity_category').value,
+        moisture_content_pct: parseFloat(document.getElementById('moisture_content_pct').value),
+        fat_oil_content_pct: parseFloat(document.getElementById('fat_oil_content_pct').value),
+        ph: parseFloat(document.getElementById('ph').value),
+        respiration_rate: document.getElementById('respiration_rate').value,
+        desired_shelf_life_days: parseInt(document.getElementById('desired_shelf_life_days').value, 10),
+        storage_temp_c: parseFloat(document.getElementById('storage_temp_c').value),
+        storage_type: document.getElementById('storage_type').value,
+        relative_humidity_pct: parseFloat(document.getElementById('relative_humidity_pct').value),
+        transportation_conditions: document.getElementById('transportation_conditions').value,
+        sustainability_preference: document.getElementById('sustainability_preference').value,
+        pack_weight_g: parseFloat(document.getElementById('pack_weight_g').value || '250'),
+        batch_quantity: parseInt(document.getElementById('batch_quantity').value || '1000', 10),
+        top_k: 6
+      };
+    }
+
+    async function runRecommendation() {
+      const payload = readValidatedPayload();
+      if (!payload) return;
+
+      const res = await fetch('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      lastResult = await res.json();
+      document.getElementById('advisorShell').classList.add('analyzed');
+      document.getElementById('outputCol').classList.remove('hidden');
+      renderDashboard(lastResult);
+      refreshAIAdvice();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function parseWithAI() {
+      const text = document.getElementById('aiPromptInput').value.trim();
+      const note = document.getElementById('aiParseNote');
+      if (text.length < 2) {
+        note.textContent = 'Please enter at least 2 characters describing your food and storage needs.';
+        note.style.background = 'var(--bad-bg)';
+        note.style.color = 'var(--bad)';
+        note.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('aiParseBtn');
+      btn.disabled = true;
+      btn.textContent = 'Extracting fields with Gemini AI...';
+      note.classList.add('hidden');
+      try {
+        const res = await fetch('/api/ai/parse-query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ description: text })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        const data = await res.json();
+        fillFoodForm(data.fields);
+        if (data.fields.sustainability_preference) {
+          document.getElementById('sustainability_preference').value = data.fields.sustainability_preference;
+          updateCompletionBadge();
+        }
+        const isGemini = data.ai_mode === 'gemini';
+        note.style.background = isGemini ? 'var(--primary-soft)' : 'var(--warn-bg)';
+        note.style.color = isGemini ? 'var(--primary-dark)' : 'var(--warn)';
+        note.textContent = `${isGemini ? 'Gemini AI filled all 12 fields:' : 'Offline heuristic filled fields:'} ${data.fields.ai_assumptions} Review & click "Analyze & Recommend".`;
+        note.classList.remove('hidden');
+        showToast('Fields populated — click Analyze & Recommend');
+      } catch (err) {
+        note.style.background = 'var(--bad-bg)';
+        note.style.color = 'var(--bad)';
+        note.textContent = `AI Quick Fill failed: ${err.message}`;
+        note.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Auto-Fill Form';
+      }
+    }
+
+    /* MULTILINGUAL VOICE ASSISTANT (Gemini Multimodal Audio + Web Speech API Hybrid) */
+    let activeMediaRecorder = null;
+    let activeAudioStream = null;
+    let activeSpeechRec = null;
+    let voiceChunks = [];
+    let activeVoiceTarget = null; // 'form' or 'chat'
+
+    function pickAudioMimeType() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const prefs = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      return prefs.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = String(reader.result || '');
+          resolve(dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function setVoiceUiState(target, isRecording) {
+      if (target === 'form') {
+        const btn = document.getElementById('voiceInputBtn');
+        const lbl = document.getElementById('voiceInputLabel');
+        btn.classList.toggle('recording', isRecording);
+        lbl.textContent = isRecording ? 'Stop & Extract' : 'Voice Input';
+      } else if (target === 'chat') {
+        const btn = document.getElementById('voiceChatBtn');
+        const lbl = document.getElementById('voiceChatLabel');
+        btn.classList.toggle('recording', isRecording);
+        lbl.textContent = isRecording ? 'Stop' : 'Speak';
+      }
+    }
+
+    function stopActiveAudioTracks() {
+      if (activeAudioStream) {
+        activeAudioStream.getTracks().forEach(t => t.stop());
+        activeAudioStream = null;
+      }
+    }
+
+    async function toggleVoiceInput() {
+      if (activeVoiceTarget === 'form') {
+        stopVoiceCapture();
+        return;
+      }
+      if (activeVoiceTarget) stopVoiceCapture();
+
+      const lang = document.getElementById('voiceLangSelect').value;
+      const note = document.getElementById('aiParseNote');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      // When a specific language is selected AND browser SpeechRecognition is available, stream live text captions
+      if (lang !== 'auto' && SpeechRec) {
+        startWebSpeechForm(SpeechRec, lang, note);
+        return;
+      }
+      // Default ("Auto Any Language") uses MediaRecorder -> Gemini Multimodal Audio (understands Telugu, Hindi, Tamil, mixed, any language!)
+      await startMediaRecorderCapture('form', lang, note);
+    }
+
+    async function toggleVoiceChat() {
+      if (activeVoiceTarget === 'chat') {
+        stopVoiceCapture();
+        return;
+      }
+      if (activeVoiceTarget) stopVoiceCapture();
+      const lang = document.getElementById('voiceLangSelect').value;
+      await startMediaRecorderCapture('chat', lang, null);
+    }
+
+    function stopVoiceCapture() {
+      if (activeSpeechRec) {
+        try { activeSpeechRec.stop(); } catch (_) {}
+        activeSpeechRec = null;
+      }
+      if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
+        try { activeMediaRecorder.stop(); } catch (_) {}
+      }
+    }
+
+    function startWebSpeechForm(SpeechRec, lang, note) {
+      try {
+        const rec = new SpeechRec();
+        activeSpeechRec = rec;
+        activeVoiceTarget = 'form';
+        rec.lang = lang;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        let finalTranscript = '';
+
+        setVoiceUiState('form', true);
+        note.style.background = 'var(--info-bg)';
+        note.style.color = 'var(--info)';
+        note.textContent = `Listening live (${lang})... Speak your food & storage details, then click Stop & Extract.`;
+        note.classList.remove('hidden');
+
+        rec.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const txt = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += txt + ' ';
+            else interim += txt;
+          }
+          document.getElementById('aiPromptInput').value = (finalTranscript + interim).trim();
+        };
+
+        rec.onerror = async (ev) => {
+          activeSpeechRec = null;
+          activeVoiceTarget = null;
+          setVoiceUiState('form', false);
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            note.style.background = 'var(--bad-bg)';
+            note.style.color = 'var(--bad)';
+            note.textContent = 'Microphone permission denied. Please allow mic access in your browser.';
+            note.classList.remove('hidden');
+            return;
+          }
+          // Fall back cleanly to Gemini Audio Recorder if Web Speech service/network fails
+          await startMediaRecorderCapture('form', lang, note);
+        };
+
+        rec.onend = () => {
+          activeSpeechRec = null;
+          if (activeVoiceTarget === 'form') {
+            activeVoiceTarget = null;
+            setVoiceUiState('form', false);
+            if (document.getElementById('aiPromptInput').value.trim().length >= 2) {
+              parseWithAI();
+            }
+          }
+        };
+        rec.start();
+      } catch (_) {
+        startMediaRecorderCapture('form', lang, note);
+      }
+    }
+
+    async function startMediaRecorderCapture(target, lang, note) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        const msg = 'Voice capture requires browser microphone support (Chrome, Edge, or Firefox on localhost/HTTPS).';
+        if (note) {
+          note.style.background = 'var(--bad-bg)';
+          note.style.color = 'var(--bad)';
+          note.textContent = msg;
+          note.classList.remove('hidden');
+        } else {
+          showToast(msg);
+        }
+        return;
+      }
+      try {
+        activeAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = pickAudioMimeType();
+        activeMediaRecorder = mimeType ? new MediaRecorder(activeAudioStream, { mimeType }) : new MediaRecorder(activeAudioStream);
+        voiceChunks = [];
+        activeVoiceTarget = target;
+        setVoiceUiState(target, true);
+
+        if (target === 'form' && note) {
+          note.style.background = 'var(--info-bg)';
+          note.style.color = 'var(--info)';
+          note.textContent = 'Listening in ANY language (Telugu, Hindi, Tamil, English, etc.)... Click "Stop & Extract" when done speaking.';
+          note.classList.remove('hidden');
+        } else {
+          showToast('Listening... Click Stop when finished speaking.');
+        }
+
+        activeMediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) voiceChunks.push(e.data);
+        };
+
+        activeMediaRecorder.onstop = async () => {
+          const usedMime = activeMediaRecorder?.mimeType || mimeType || 'audio/webm';
+          const capturedTarget = target;
+          activeMediaRecorder = null;
+          activeVoiceTarget = null;
+          setVoiceUiState(capturedTarget, false);
+          stopActiveAudioTracks();
+
+          if (!voiceChunks.length) return;
+          const audioBlob = new Blob(voiceChunks, { type: usedMime });
+          voiceChunks = [];
+          await processRecordedVoice(capturedTarget, audioBlob, usedMime, lang, note);
+        };
+
+        activeMediaRecorder.start();
+      } catch (err) {
+        stopActiveAudioTracks();
+        activeMediaRecorder = null;
+        activeVoiceTarget = null;
+        setVoiceUiState(target, false);
+        const msg = `Microphone access error: ${err.message || err.name}`;
+        if (note) {
+          note.style.background = 'var(--bad-bg)';
+          note.style.color = 'var(--bad)';
+          note.textContent = msg;
+          note.classList.remove('hidden');
+        } else {
+          showToast(msg);
+        }
+      }
+    }
+
+    async function processRecordedVoice(target, blob, mimeType, langHint, note) {
+      const btn = document.getElementById('aiParseBtn');
+      if (target === 'form') {
+        btn.disabled = true;
+        btn.textContent = 'Understanding speech & extracting...';
+        if (note) {
+          note.style.background = 'var(--info-bg)';
+          note.style.color = 'var(--info)';
+          note.textContent = 'Processing spoken audio with Gemini Multilingual AI...';
+          note.classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('aiChatBox').innerHTML = '<p class="muted">Transcribing spoken question...</p>';
+      }
+
+      try {
+        const audioB64 = await blobToBase64(blob);
+        if (target === 'form') {
+          const res = await fetch('/api/ai/parse-voice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ audio_base64: audioB64, mime_type: mimeType, language_hint: langHint || 'auto' })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+          const data = await res.json();
+          if (data.transcript) document.getElementById('aiPromptInput').value = data.transcript;
+          fillFoodForm(data.fields);
+          if (data.fields.sustainability_preference) {
+            document.getElementById('sustainability_preference').value = data.fields.sustainability_preference;
+            updateCompletionBadge();
+          }
+          if (note) {
+            note.style.background = 'var(--primary-soft)';
+            note.style.color = 'var(--primary-dark)';
+            note.textContent = `Heard (${data.detected_language}): "${data.transcript}" — ${data.fields.ai_assumptions} Review & click "Analyze & Recommend".`;
+            note.classList.remove('hidden');
+          }
+          showToast(`Voice extracted (${data.detected_language}) — click Analyze & Recommend`);
+        } else {
+          const res = await fetch('/api/ai/transcribe-question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ audio_base64: audioB64, mime_type: mimeType, language_hint: langHint || 'auto' })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+          const data = await res.json();
+          if (data.transcript) {
+            document.getElementById('aiChatInput').value = data.transcript;
+            askAIChat();
+          } else {
+            document.getElementById('aiChatBox').innerHTML = '<p class="muted">Could not hear clear speech. Please try again.</p>';
+          }
+        }
+      } catch (err) {
+        if (target === 'form' && note) {
+          note.style.background = 'var(--bad-bg)';
+          note.style.color = 'var(--bad)';
+          note.textContent = `Voice extraction failed: ${err.message}`;
+          note.classList.remove('hidden');
+        } else {
+          document.getElementById('aiChatBox').innerHTML = `<div class="form-error">Voice question failed: ${err.message}</div>`;
+        }
+      } finally {
+        if (target === 'form') {
+          btn.disabled = false;
+          btn.textContent = 'Auto-Fill Form';
+        }
+      }
+    }
+
+    async function refreshAIAdvice() {
+      if (!lastResult) return;
+      const box = document.getElementById('aiConsultantBox');
+      box.innerHTML = '<p class="muted">Generating tailored packaging guidance with Gemini AI...</p>';
+      try {
+        const res = await fetch('/api/ai/advise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            analysis_result: lastResult,
+            audience: document.getElementById('aiAudience').value,
+            language: document.getElementById('aiLanguage').value
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const r = data.report;
+        box.innerHTML = `
+          <div class="rec-card" style="border-left-color:var(--accent);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+              <strong>AI Consultant Summary (${data.language})</strong>
+              <span class="badge badge-git">${data.ai_mode === 'gemini' ? 'Gemini AI' : 'Offline Guide'}</span>
+            </div>
+            <p style="margin:0 0 0.6rem;">${r.simple_summary}</p>
+            <div class="metrics-strip">
+              <div><strong>Recommended Format &amp; Sealing:</strong><br/>${r.pouch_and_format}</div>
+              <div><strong>Cost &amp; Waste Strategy:</strong><br/>${r.cost_and_waste_tips}</div>
+            </div>
+            <div style="margin-top:0.5rem;"><strong>Spoilage Risks Prevented:</strong><ul class="clean-list">${(r.spoilage_risks_prevented || []).map(x => `<li>${x}</li>`).join('')}</ul></div>
+            <div style="margin-top:0.5rem;"><strong>Practical Packing Checklist:</strong><ul class="clean-list">${(r.handling_checklist || []).map(x => `<li>${x}</li>`).join('')}</ul></div>
+          </div>
+        `;
+        if (!document.getElementById('res-sub-ai').classList.contains('hidden')) syncInlineAI();
+      } catch (err) {
+        box.innerHTML = `<div class="form-error">Could not load AI Consultant guidance: ${err.message}</div>`;
+      }
+    }
+
+    async function askAIChat() {
+      const q = document.getElementById('aiChatInput').value.trim();
+      if (!q) return;
+      const chatBox = document.getElementById('aiChatBox');
+      chatBox.innerHTML = '<p class="muted">Thinking...</p>';
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            analysis_result: lastResult,
+            language: document.getElementById('aiLanguage').value
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        chatBox.innerHTML = `
+          <div class="rec-card" style="border-left-color:var(--info);margin-bottom:0;">
+            <div class="muted" style="font-size:0.78rem;margin-bottom:0.25rem;"><strong>Q:</strong> ${q} &bull; <span class="badge badge-git">${data.ai_mode === 'gemini' ? 'Gemini AI' : 'Offline'}</span></div>
+            <div style="white-space:pre-line;font-size:0.88rem;">${data.answer}</div>
+          </div>
+        `;
+      } catch (err) {
+        chatBox.innerHTML = `<div class="form-error">AI chat failed: ${err.message}</div>`;
+      }
+    }
+
+    function renderDashboard(data) {
+      const inp = data.input_summary;
+      const s = data.target_specifications;
+      const top = data.top_recommendations[0];
+      const eco = data.sustainability_analysis;
+
+      document.getElementById('resCommodityTitle').textContent = `Packaging Plan for ${inp.commodity_name}`;
+      document.getElementById('resInputChips').innerHTML = `
+        <span class="badge">Moisture ${inp.moisture_content_pct}%</span>
+        <span class="badge">Fat ${inp.fat_oil_content_pct}%</span>
+        <span class="badge">pH ${inp.ph}</span>
+        <span class="badge">Respiration: ${inp.respiration_rate}</span>
+        <span class="badge">${inp.storage_type} (${inp.storage_temp_c}&deg;C, ${inp.relative_humidity_pct}% RH)</span>
+        <span class="badge">Target ${inp.desired_shelf_life_days}d</span>
+      `;
+
+      document.getElementById('topMaterialHero').innerHTML = top ? `
+        <img class="hero-mat-img" src="${top.image_url}" alt="${top.display_name}" onclick="openImgModal('${top.image_url}', '${top.display_name.replace(/'/g, "\\'")}', '${top.category.replace(/'/g, "\\'")}')" />
+        <div style="flex:1;">
+          <span class="badge badge-eco">#1 Recommended Material (${top.match_score_pct}% Match)</span>
+          <span class="badge badge-git">${top.format_type || 'Flexible Film'}</span>
+          <span class="badge">UV Barrier: ${top.uv_light_barrier || 'None'}</span>
+          <h3 style="margin:0.35rem 0 0.25rem;font-size:1.15rem;">${top.display_name}</h3>
+          <div class="muted" style="margin-bottom:0.45rem;">${top.category} &bull; Thickness: ${top.typical_thickness_um} &mu;m &bull; Cost: ${top.cost_tier}</div>
+          <ul class="clean-list">${top.benefits.slice(0, 3).map(b => `<li>${b}</li>`).join('')}</ul>
+          <div class="muted" style="font-size:0.78rem;margin-top:0.35rem;">Click image to enlarge preview</div>
+        </div>
+      ` : '';
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Target Oxygen Barrier</div>
+          <div class="kpi-val">${s.target_otr_min} – ${s.target_otr_max}</div>
+          <div class="kpi-sub">${s.otr_unit}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Target Moisture Barrier</div>
+          <div class="kpi-val">${s.target_wvtr_min} – ${s.target_wvtr_max}</div>
+          <div class="kpi-sub">${s.wvtr_unit}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Est. Shelf Life (Top Pick)</div>
+          <div class="kpi-val">${top ? top.estimated_shelf_life_days + ' days' : 'N/A'}</div>
+          <div class="kpi-sub">${top ? '+' + top.shelf_life_extension_pct + '% vs unpackaged (' + top.unpackaged_baseline_days + 'd)' : ''}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">MAP / Headspace Gas</div>
+          <div class="kpi-val" style="font-size:0.88rem;">${s.map_suitability}</div>
+          <div class="kpi-sub">${s.recommended_map_gas_composition}</div>
+        </div>
+      `;
+
+      document.getElementById('specsDetail').innerHTML = `
+        <div><strong>Category:</strong> ${s.inferred_category} (Git: ${s.git_reference_category})</div>
+        <div><strong>Thickness:</strong> ${s.recommended_thickness_um}</div>
+        <div><strong>Sealability:</strong> ${s.sealability_requirement}</div>
+        <div><strong>Mechanical:</strong> ${s.mechanical_strength_requirement}</div>
+      `;
+
+      document.getElementById('ecoBanner').innerHTML = `
+        <div>
+          <strong>Sustainability &amp; Circularity Insight:</strong>
+          <div class="muted">${eco.circularity_note}</div>
+        </div>
+        ${eco.best_eco_material ? `<span class="badge badge-eco">Eco Score: ${eco.best_eco_score}/100</span>` : ''}
+      `;
+
+      const risks = data.spoilage_risk_profile || [];
+      document.getElementById('spoilageRiskBox').innerHTML = risks.map(r => `
+        <div style="margin-bottom:0.55rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;">
+            <strong>${r.factor}</strong><span>${r.score}/100</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${r.score}%;background:${r.score >= 80 ? 'var(--bad)' : (r.score >= 55 ? 'var(--warn)' : 'var(--primary)')};"></div></div>
+          <div class="muted" style="font-size:0.74rem;margin-top:0.12rem;">${r.mitigation}</div>
+        </div>
+      `).join('');
+
+      const bc = data.batch_costing || {};
+      document.getElementById('batchCostBox').innerHTML = bc.recommended_pack_size ? `
+        <div class="metrics-strip" style="margin-top:0;">
+          <div><strong>Pack Size:</strong><br/>${bc.recommended_pack_size}</div>
+          <div><strong>Est. Unit Price:</strong><br/>$${bc.est_unit_cost_usd} (&#8377;${bc.est_unit_cost_inr})</div>
+          <div><strong>Batch (${bc.batch_quantity} units):</strong><br/>$${bc.total_batch_cost_usd} (&#8377;${bc.total_batch_cost_inr})</div>
+          <div><strong>Packaging Weight:</strong><br/>${bc.est_pack_material_g} g/pack (${bc.total_packaging_weight_kg} kg batch)</div>
+        </div>
+        <div class="muted" style="font-size:0.75rem;">Film / surface area ~ ${bc.film_area_m2_per_unit} m&sup2;/unit (indicative converter budget).</div>
+      ` : '<p class="muted">No costing data.</p>';
+
+      const eq = data.equipment_and_sealing || {};
+      document.getElementById('sealingGuideBox').innerHTML = `
+        <ul class="clean-list" style="margin-top:0;">
+          <li><strong>Recommended Format:</strong> ${eq.format_type || 'Standard Pouch'}</li>
+          <li><strong>Sealing Temp / Method:</strong> ${eq.seal_temp_c || '130 - 160 C'}</li>
+          <li><strong>Packaging Machinery:</strong> ${eq.equipment_type || 'Heat Sealer'}</li>
+          <li><strong>Headspace / UV:</strong> ${eq.uv_light_barrier || 'Partial'} UV barrier &bull; ${eq.map_gas || ''}</li>
+        </ul>
+      `;
+
+      const compNotes = data.compliance_notes || [];
+      document.getElementById('complianceNotesBox').innerHTML = `
+        <ul class="clean-list" style="margin-top:0;">${compNotes.map(n => `<li>${n}</li>`).join('')}</ul>
+      `;
+
+      document.getElementById('st-top').textContent = `Top Recommendations (${data.top_recommendations.length})`;
+      document.getElementById('st-eco').textContent = `Eco Alternatives (${data.sustainable_alternatives.length})`;
+      document.getElementById('st-bad').textContent = `Screened-Out (${data.unsuitable_examples.length})`;
+
+      renderRecList('recsContainer', data.top_recommendations, false);
+      renderRecList('ecoContainer', data.sustainable_alternatives, false);
+      renderRecList('badContainer', data.unsuitable_examples, true);
+      renderPermeabilitySvg('inlineSvgWrap', data);
+      syncInlineAI();
+    }
+
+    function renderRecList(targetId, list, isBad) {
+      const container = document.getElementById(targetId);
+      if (!list || !list.length) {
+        container.innerHTML = '<p class="muted">No items matched in this category.</p>';
+        return;
+      }
+      container.innerHTML = list.map(m => {
+        const inCompare = compareList.some(c => c.material_id === m.material_id);
+        return `
+          <div class="rec-card" style="border-left-color:${isBad ? 'var(--bad)' : 'var(--primary)'}">
+            <div class="rec-head">
+              <div class="rec-main-row">
+                <img class="mat-thumb" src="${m.image_url}" alt="${m.display_name}" onclick="openImgModal('${m.image_url}', '${m.display_name.replace(/'/g, "\\'")}', '${m.category.replace(/'/g, "\\'")}')" />
+                <div>
+                  <strong style="font-size:0.98rem;">${m.display_name}</strong>
+                  <div style="margin-top:0.2rem;">
+                    <span class="badge">${m.category}</span>
+                    ${m.sustainable ? '<span class="badge badge-eco">Bio-based / Compostable</span>' : ''}
+                    ${m.recyclable ? '<span class="badge badge-eco">Recyclable</span>' : ''}
+                    <span class="badge badge-git">${m.source}${m.git_observations ? ' (' + m.git_observations + ' obs)' : ''}</span>
+                    <span class="badge ${m.suitability_status === 'Suitable' ? 'badge-eco' : (m.suitability_status === 'Conditional' ? 'badge-warn' : 'badge-bad')}">
+                      ${m.suitability_status} &bull; ML: ${m.ml_predicted_class} (${m.ml_confidence_pct}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.45rem;" class="no-print">
+                ${!isBad ? `<button class="btn-sm" onclick="toggleCompare('${m.material_id}')">${inCompare ? 'Added' : '+ Compare'}</button>` : ''}
+                <button class="btn-sm" onclick="prefillFeedback('${m.material_id}')">Log Trial</button>
+                <div class="score-pill">${m.match_score_pct}%</div>
+              </div>
+            </div>
+            <div class="metrics-strip">
+              <div><strong>OTR:</strong> ${m.otr} cm&sup3;/m&sup2;&middot;day</div>
+              <div><strong>WVTR:</strong> ${m.wvtr} g/m&sup2;&middot;day</div>
+              <div><strong>Est. Shelf Life:</strong> ${m.estimated_shelf_life_days}d</div>
+              <div><strong>Thickness:</strong> ${m.typical_thickness_um} &mu;m</div>
+              <div><strong>Cost:</strong> ${m.cost_tier}</div>
+              <div><strong>Eco Score:</strong> ${m.sustainability_score}/100</div>
+            </div>
+            ${isBad && m.disqualifiers.length ? `<div style="color:var(--bad);font-size:0.86rem;"><strong>Why screened out:</strong> ${m.disqualifiers.join('; ')}</div>` : ''}
+            ${!isBad ? `<div><strong style="font-size:0.84rem;">Packaging Benefits:</strong><ul class="clean-list">${m.benefits.map(b => `<li>${b}</li>`).join('')}</ul></div>` : ''}
+            ${m.warnings.length ? `<div style="color:var(--warn);font-size:0.83rem;margin-top:0.35rem;"><strong>Cautions:</strong> ${m.warnings.join('; ')}</div>` : ''}
+            <div class="muted" style="margin-top:0.3rem;font-size:0.79rem;"><strong>End-of-life:</strong> ${m.end_of_life}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCompare(matId) {
+      if (!lastResult) return;
+      const all = [...lastResult.top_recommendations, ...lastResult.sustainable_alternatives];
+      const found = all.find(x => x.material_id === matId);
+      if (!found) return;
+      const idx = compareList.findIndex(x => x.material_id === matId);
+      if (idx >= 0) compareList.splice(idx, 1);
+      else {
+        if (compareList.length >= 3) compareList.shift();
+        compareList.push(found);
+      }
+      renderDashboard(lastResult);
+      showToast(`${compareList.length}/3 selected for comparison`);
+    }
+
+    function clearCompare() {
+      compareList = [];
+      renderMapAndCompare();
+    }
+
+    function renderPermeabilitySvg(targetId, data) {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const svgBg = isDark ? '#121c18' : '#ffffff';
+      const gridColor = isDark ? '#24362e' : '#e5ece8';
+      const txtColor = isDark ? '#98b0a3' : '#52665b';
+      const titleColor = isDark ? '#e8f3ed' : '#132119';
+
+      const pts = data.permeability_map_points;
+      const s = data.target_specifications;
+      const W = 820, H = 390, padL = 70, padR = 30, padT = 22, padB = 48;
+      const minX = -1, maxX = 6, minY = -2, maxY = 5.5;
+      const mapX = lx => padL + ((Math.max(minX, Math.min(maxX, lx)) - minX) / (maxX - minX)) * (W - padL - padR);
+      const mapY = ly => H - padB - ((Math.max(minY, Math.min(maxY, ly)) - minY) / (maxY - minY)) * (H - padT - padB);
+
+      const x0 = mapX(Math.log10(Math.max(s.target_wvtr_min, 1e-4)));
+      const x1 = mapX(Math.log10(Math.max(s.target_wvtr_max, 1e-4)));
+      const y1 = mapY(Math.log10(Math.max(s.target_otr_min, 1e-4)));
+      const y0 = mapY(Math.log10(Math.max(s.target_otr_max, 1e-4)));
+
+      let grid = '';
+      for (let x = minX; x <= maxX; x++) {
+        const px = mapX(x);
+        grid += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${H-padB}" stroke="${gridColor}" />`;
+        grid += `<text x="${px}" y="${H-padB+18}" text-anchor="middle" font-size="11" fill="${txtColor}">10^${x}</text>`;
+      }
+      for (let y = -2; y <= 5; y++) {
+        const py = mapY(y);
+        grid += `<line x1="${padL}" y1="${py}" x2="${W-padR}" y2="${py}" stroke="${gridColor}" />`;
+        grid += `<text x="${padL-8}" y="${py+4}" text-anchor="end" font-size="11" fill="${txtColor}">10^${y}</text>`;
+      }
+
+      const circles = pts.map(p => {
+        const cx = mapX(p.log10_wvtr);
+        const cy = mapY(p.log10_otr);
+        const color = p.suitability_status === 'Suitable' ? '#22c55e' : (p.suitability_status === 'Conditional' ? '#f59e0b' : '#64748b');
+        const r = p.suitability_status === 'Suitable' ? 7 : 5;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="${svgBg}" stroke-width="1.5" opacity="0.92">
+          <title>${p.display_name} | OTR: ${p.otr} | WVTR: ${p.wvtr} | ${p.suitability_status} (${p.match_score_pct}%)</title>
+        </circle>`;
+      }).join('');
+
+      document.getElementById(targetId).innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:900px;background:${svgBg};border-radius:10px;border:1px solid var(--border);">
+          ${grid}
+          <rect x="${Math.min(x0,x1)}" y="${Math.min(y0,y1)}" width="${Math.max(8, Math.abs(x1-x0))}" height="${Math.max(8, Math.abs(y1-y0))}"
+                fill="rgba(34, 197, 94, 0.16)" stroke="#22c55e" stroke-width="2" stroke-dasharray="5,4" />
+          ${circles}
+          <text x="${(padL+W-padR)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="700" fill="${titleColor}">WVTR (g / m2*day, log10 scale)</text>
+          <text x="18" y="${(padT+H-padB)/2}" text-anchor="middle" font-size="12" font-weight="700" fill="${titleColor}" transform="rotate(-90 18 ${(padT+H-padB)/2})">OTR (cm3 / m2*day, log10 scale)</text>
+        </svg>
+        <div class="muted" style="margin-top:0.4rem;">
+          <span class="badge badge-eco">Green = Suitable</span>
+          <span class="badge badge-warn">Amber = Conditional</span>
+          <span class="badge">Gray = Screened Out</span>
+          &nbsp; Hover any point to inspect exact material permeability.
+        </div>
+      `;
+    }
+
+    function renderMapAndCompare() {
+      if (!lastResult) return;
+      renderPermeabilitySvg('permeabilitySvgWrap', lastResult);
+
+      const cmp = compareList.length ? compareList : lastResult.top_recommendations.slice(0, 3);
+      if (cmp.length) {
+        const rows = [
+          ['Category', m => m.category],
+          ['OTR (cm3/m2*day)', m => m.otr],
+          ['WVTR (g/m2*day)', m => m.wvtr],
+          ['Est. Shelf Life', m => `${m.estimated_shelf_life_days} days (+${m.shelf_life_extension_pct}%)`],
+          ['Cost Tier', m => `${m.cost_tier} (${m.relative_cost_index}x)`],
+          ['Sustainability Score', m => `${m.sustainability_score}/100`],
+          ['Thickness (um)', m => m.typical_thickness_um],
+          ['Sealability', m => m.sealability],
+          ['Grease Resistance', m => m.grease_resistance],
+          ['End-of-Life', m => m.end_of_life]
+        ];
+        document.getElementById('compareContainer').innerHTML = `
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Attribute</th>${cmp.map(m => `<th><img class="mat-thumb-sm" src="${m.image_url}" alt="${m.display_name}" style="display:block;margin-bottom:0.35rem;width:72px;height:54px;" />${m.display_name} (${m.match_score_pct}%)</th>`).join('')}</tr></thead>
+              <tbody>${rows.map(([lbl, fn]) => `<tr><td><strong>${lbl}</strong></td>${cmp.map(m => `<td>${fn(m)}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const tr = lastResult.traceability_payload;
+      document.getElementById('traceabilityBox').innerHTML = `
+        <div class="metrics-strip">
+          <div><strong>Commodity:</strong> ${tr.commodity}</div>
+          <div><strong>Recommended Film:</strong> ${tr.recommended_material}</div>
+          <div><strong>Target OTR:</strong> ${tr.target_otr}</div>
+          <div><strong>Target WVTR:</strong> ${tr.target_wvtr}</div>
+          <div><strong>Thickness:</strong> ${tr.thickness_um} &mu;m</div>
+          <div><strong>MAP Gas:</strong> ${tr.map_gas}</div>
+          <div><strong>Est. Shelf Life:</strong> ${tr.estimated_shelf_life_days} days</div>
+        </div>
+      `;
+    }
+
+    async function loadFoodsTable() {
+      const q = encodeURIComponent(document.getElementById('dsFoodSearch').value);
+      const cat = encodeURIComponent(document.getElementById('dsFoodCat').value);
+      const res = await fetch(`/api/foods?search=${q}&category=${cat}&limit=100`);
+      const data = await res.json();
+      document.getElementById('foodsTableBody').innerHTML = data.foods.map(f => `
+        <tr>
+          <td><strong>${f.commodity_name}</strong></td>
+          <td class="muted">${f.source_category}</td>
+          <td>${f.moisture_content_pct}%</td>
+          <td>${f.fat_oil_content_pct}%</td>
+          <td>${f.ph}</td>
+          <td>${f.respiration_rate}</td>
+          <td>${f.storage_type} (${f.storage_temp_c}&deg;C)</td>
+          <td><button class="btn-sm" onclick='useFoodFromDataset(${JSON.stringify(f).replace(/'/g, "&#39;")})'>Fill Form</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function useFoodFromDataset(f) {
+      fillFoodForm(f);
+      closeToolsModal();
+      switchTab('advisor', document.querySelector('.nav-tabs .tab-btn'));
+      showToast(`Filled form for "${f.commodity_name}" — complete remaining fields and click Analyze & Recommend`);
+    }
+
+    async function loadMaterialsTable() {
+      const search = encodeURIComponent(document.getElementById('matSearch').value);
+      const source = encodeURIComponent(document.getElementById('matSourceFilter').value);
+      const eco = document.getElementById('matEcoOnly').checked;
+      const res = await fetch(`/api/materials?search=${search}&source=${source}&sustainable_only=${eco}`);
+      const data = await res.json();
+      document.getElementById('materialsBody').innerHTML = data.materials.map(m => `
+        <tr>
+          <td><img class="mat-thumb-sm" src="${m.image_url}" alt="${m.display_name}" onclick="openImgModal('${m.image_url}', '${m.display_name.replace(/'/g, "\\'")}', '${m.category.replace(/'/g, "\\'")}')" style="margin-right:0.45rem;" /><strong>${m.display_name}</strong></td>
+          <td>${m.category}</td>
+          <td>${m.otr}${m.otr_imputed ? ' *' : ''}</td>
+          <td>${m.wvtr}${m.wvtr_imputed ? ' *' : ''}</td>
+          <td>${m.sustainability_score}/100</td>
+          <td>${m.cost_tier}</td>
+          <td>${m.git_observations}</td>
+          <td class="muted">${m.end_of_life}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadObsTable() {
+      const mat = encodeURIComponent(document.getElementById('obsSearch').value);
+      const res = await fetch(`/api/observations?material=${mat}&limit=100`);
+      const data = await res.json();
+      document.getElementById('obsBody').innerHTML = data.observations.map(o => `
+        <tr>
+          <td><strong>${o.base_material}</strong></td>
+          <td>${o.material_type}</td>
+          <td>${o.secondary_material}</td>
+          <td>${o.otr_cm3_m2_day || '-'}</td>
+          <td>${o.wvtr_g_m2_day || '-'}</td>
+          <td>${o.test_temp_c || '-'}</td>
+          <td>${o.test_rh_pct || '-'}</td>
+          <td class="muted">${o.doc}</td>
+        </tr>
+      `).join('');
+    }
+
+    function prefillFeedback(matId) {
+      document.getElementById('fb_material_id').value = matId;
+      document.getElementById('fb_commodity').value = document.getElementById('commodity_name').value;
+      openToolsModal('feedback');
+    }
+
+    async function loadFeedbackTab() {
+      if (lastResult) {
+        const al = lastResult.active_learning_uncertain || [];
+        document.getElementById('activeLearningBox').innerHTML = al.length
+          ? al.map(u => `
+              <div class="rec-card" style="border-left-color:var(--warn);">
+                <div class="rec-head">
+                  <strong>${u.display_name}</strong>
+                  <button class="btn-sm" onclick="document.getElementById('fb_material_id').value='${u.material_id}'">Review</button>
+                </div>
+                <div class="muted">ML: ${u.ml_predicted_class} (${u.ml_confidence_pct}%) &bull; Margin: ${u.uncertainty_margin}</div>
+              </div>
+            `).join('')
+          : '<p class="muted">High model certainty for all materials on the current commodity.</p>';
+      }
+      const res = await fetch('/api/feedback');
+      const data = await res.json();
+      document.getElementById('feedbackLogsBox').innerHTML = data.logs.length
+        ? `<table><thead><tr><th>Date</th><th>Commodity</th><th>Material</th><th>Days</th><th>Verdict</th></tr></thead>
+           <tbody>${data.logs.map(l => `<tr><td class="muted">${l.timestamp_utc.slice(0,10)}</td><td>${l.commodity_name}</td><td>${l.material_name || l.material_id}</td><td>${l.observed_shelf_life_days}d</td><td><span class="badge">${l.expert_label}</span></td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted">No experimental trials recorded yet.</p>';
+    }
+
+    async function submitFeedback() {
+      const payload = readValidatedPayload() || {
+        commodity_category: 'auto', moisture_content_pct: 10, fat_oil_content_pct: 5, ph: 6,
+        respiration_rate: 'none', desired_shelf_life_days: 90, storage_temp_c: 25,
+        storage_type: 'ambient', relative_humidity_pct: 60, transportation_conditions: 'regional_standard'
+      };
+      const matSel = document.getElementById('fb_material_id');
+      const comm = document.getElementById('fb_commodity').value.trim() || payload.commodity_name;
+      if (!comm) { showToast('Enter commodity tested before saving.'); return; }
+      const body = {
+        ...payload,
+        commodity_name: comm,
+        material_id: matSel.value,
+        material_name: matSel.options[matSel.selectedIndex]?.text || '',
+        observed_shelf_life_days: parseInt(document.getElementById('fb_observed_days').value, 10),
+        moisture_issue: document.getElementById('fb_moisture_issue').value,
+        oxidation_issue: document.getElementById('fb_oxidation_issue').value,
+        expert_label: document.getElementById('fb_expert_label').value,
+        notes: document.getElementById('fb_notes').value
+      };
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        showToast('Saved experimental trial to data/feedback/experimental_logs.csv');
+        loadFeedbackTab();
+      }
+    }
+
+    async function retrainModel() {
+      showToast('Retraining Random Forest model...');
+      const res = await fetch('/api/retrain', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`Model retrained on ${data.metrics.training_rows} pairs!`);
+        loadMetrics();
+      }
+    }
+
+    async function loadMetrics() {
+      const res = await fetch('/api/metrics');
+      const m = await res.json();
+      if (!m.available) return;
+      const rows = Object.entries(m.model_comparison).map(([name, v]) => `
+        <tr>
+          <td><strong>${name}</strong> ${name === m.selected_model ? '<span class="badge badge-eco">Active Model</span>' : ''}</td>
+          <td>${(v.cv_accuracy_mean * 100).toFixed(2)}%</td>
+          <td>${(v.cv_macro_f1_mean * 100).toFixed(2)}%</td>
+        </tr>
+      `).join('');
+      const fi = Object.entries(m.top_feature_importances).map(([k, v]) => `
+        <div style="margin-bottom:0.55rem;">
+          <div style="display:flex;justify-content:space-between;font-size:0.84rem;"><code>${k}</code><strong>${(v * 100).toFixed(1)}%</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v * 350)}%"></div></div>
+        </div>
+      `).join('');
+      document.getElementById('metricsContainer').innerHTML = `
+        <p><strong>Training Pairs:</strong> ${m.training_rows} (${m.unique_food_profiles} food profiles &times; ${m.unique_materials} materials) &bull; <strong>Lab Feedback Logs Included:</strong> ${m.feedback_logs_included || 0}</p>
+        <table><thead><tr><th>Model</th><th>5-Fold Group CV Accuracy</th><th>5-Fold Macro F1</th></tr></thead><tbody>${rows}</tbody></table>
+        <h4 style="margin:1.1rem 0 0.6rem;">Top Feature Importances</h4>
+        ${fi}
+      `;
+    }
+
+    function copyRfqSpec() {
+      if (!lastResult || !lastResult.top_recommendations.length) return;
+      const top = lastResult.top_recommendations[0];
+      const tr = lastResult.traceability_payload;
+      const bc = lastResult.batch_costing || {};
+      const eq = lastResult.equipment_and_sealing || {};
+      const rfq = [
+        `PACKAGING SUPPLIER RFQ SPECIFICATION`,
+        `Commodity: ${tr.commodity}`,
+        `Primary Structure: ${top.display_name} (${top.format_type || top.category})`,
+        `Target Thickness: ${top.typical_thickness_um} um | UV Barrier: ${top.uv_light_barrier || 'N/A'}`,
+        `OTR Spec: ${top.otr} cm3/(m2*day) (Target ${tr.target_otr})`,
+        `WVTR Spec: ${top.wvtr} g/(m2*day) (Target ${tr.target_wvtr})`,
+        `Sealing / Machine: ${eq.seal_temp_c || ''} | ${eq.equipment_type || ''}`,
+        `MAP Gas: ${tr.map_gas}`,
+        `Pack Size & Batch: ${bc.recommended_pack_size || ''} x ${bc.batch_quantity || 1000} units (Budget ~$${bc.total_batch_cost_usd || ''})`,
+        `Compliance: ${top.fda_eu_compliance || 'FDA/EU/FSSAI Food-Contact'}`
+      ].join('\n');
+      navigator.clipboard?.writeText(rfq).then(() => showToast('Supplier RFQ Specification copied to clipboard!'));
+    }
+
+    function exportSpecJson() {
+      if (!lastResult) return;
+      const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(lastResult.input_summary.commodity_name || 'packaging').replace(/[^a-z0-9]+/gi, '_')}_spec.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>
