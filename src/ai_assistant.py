@@ -154,12 +154,12 @@ def _clamp_extracted_fields(raw: dict[str, Any]) -> dict[str, Any]:
         shelf = 90
 
     try:
-        pack_w = round(max(5.0, min(50000.0, float(raw.get("pack_weight_g") or 250.0))), 1)
+        pack_w = round(max(1.0, min(2_000_000.0, float(raw.get("pack_weight_g") or 250.0))), 1)
     except (TypeError, ValueError):
         pack_w = 250.0
 
     try:
-        batch_qty = max(1, min(5000000, int(float(raw.get("batch_quantity") or 1000))))
+        batch_qty = max(1, min(100_000_000, int(float(raw.get("batch_quantity") or 1000))))
     except (TypeError, ValueError):
         batch_qty = 1000
 
@@ -201,8 +201,8 @@ Return ONLY valid JSON with these exact keys (always use English category tokens
 - "desired_shelf_life_days": integer 1..1095
 - "transportation_conditions": one of ["local_gentle","regional_standard","long_distance_rough"]
 - "sustainability_preference": one of ["balanced","eco_first","performance_first","cost_optimized"]
-- "pack_weight_g": number 5..50000 (pack weight in grams if mentioned, e.g. 1 kg -> 1000, else 250)
-- "batch_quantity": integer 1..5000000 (number of units/packs if mentioned, else 1000)
+- "pack_weight_g": number 1..2000000 (pack/unit weight in grams if mentioned, e.g. 25 kg -> 25000, 1 tonne -> 1000000, else 250)
+- "batch_quantity": integer 1..100000000 (number of units/packs/sacks if mentioned, e.g. 50000 or 2 lakh -> 200000, else 1000)
 - "ai_assumptions": 1 short English sentence explaining what values were estimated."""
 
     try:
@@ -274,6 +274,28 @@ Return ONLY valid JSON with these exact keys (always use English category tokens
         clean_name = re.sub(r"\b(for|in|with|chilled|ambient|frozen|eco|friendly|packaging|delivery|days?|weeks?|months?|years?|\d+)\b", " ", description, flags=re.I)
         clean_name = re.sub(r"\s+", " ", clean_name).strip(" ,.-") or description.strip()[:50]
 
+        pack_weight_g = 250.0
+        m_wt_t = re.search(r"(\d+(?:\.\d+)?)\s*(ton|tons|tonne|tonnes|mt)\b", dl)
+        m_wt_kg = re.search(r"(\d+(?:\.\d+)?)\s*(kg|kilo|kilogram|kilograms|ltr|liter|litre|liters)\b", dl)
+        m_wt_g = re.search(r"(\d+(?:\.\d+)?)\s*(g|gm|gms|gram|grams|ml)\b", dl)
+        if m_wt_t:
+            pack_weight_g = float(m_wt_t.group(1)) * 1_000_000.0
+        elif m_wt_kg:
+            pack_weight_g = float(m_wt_kg.group(1)) * 1000.0
+        elif m_wt_g:
+            pack_weight_g = float(m_wt_g.group(1))
+
+        batch_quantity = 1000
+        m_qty_lakh = re.search(r"(\d+(?:\.\d+)?)\s*(lakh|lakhs)\b", dl)
+        m_qty_k = re.search(r"(\d+(?:\.\d+)?)\s*(k)\s*(packs?|units?|bags?|sacks?|pouches?|boxes?|pcs)?\b", dl)
+        m_qty_u = re.search(r"(\d[\d,]*)\s*(packs?|packets?|units?|bags?|sacks?|pouches?|boxes?|jars?|drums?|pcs)\b", dl)
+        if m_qty_lakh:
+            batch_quantity = int(float(m_qty_lakh.group(1)) * 100_000)
+        elif m_qty_k:
+            batch_quantity = int(float(m_qty_k.group(1)) * 1000)
+        elif m_qty_u:
+            batch_quantity = int(m_qty_u.group(1).replace(",", ""))
+
         fallback = _clamp_extracted_fields({
             "commodity_name": clean_name.title(),
             "commodity_category": cat,
@@ -287,6 +309,8 @@ Return ONLY valid JSON with these exact keys (always use English category tokens
             "desired_shelf_life_days": shelf,
             "transportation_conditions": "long_distance_rough" if ("export" in dl or "long" in dl or "sea" in dl) else "regional_standard",
             "sustainability_preference": "eco_first" if ("eco" in dl or "bio" in dl or "compost" in dl) else ("cost_optimized" if "cheap" in dl or "cost" in dl else "balanced"),
+            "pack_weight_g": pack_weight_g,
+            "batch_quantity": batch_quantity,
             "ai_assumptions": f"Estimated via offline fallback ({type(exc).__name__}). Please verify values before analyzing.",
         })
         return {"ai_mode": "offline_fallback", "fields": fallback}
@@ -333,8 +357,8 @@ Return ONLY valid JSON with these exact keys:
 - "desired_shelf_life_days": integer 1..1095
 - "transportation_conditions": one of ["local_gentle","regional_standard","long_distance_rough"]
 - "sustainability_preference": one of ["balanced","eco_first","performance_first","cost_optimized"]
-- "pack_weight_g": number 5..50000 (default 250 if not mentioned)
-- "batch_quantity": integer 1..5000000 (default 1000 if not mentioned)
+- "pack_weight_g": number 1..2000000 (default 250 if not mentioned; convert kg*1000, tonnes*1000000)
+- "batch_quantity": integer 1..100000000 (default 1000 if not mentioned)
 - "ai_assumptions": 1 short English sentence summarizing what you heard and filled."""
 
     raw_txt = _call_gemini(

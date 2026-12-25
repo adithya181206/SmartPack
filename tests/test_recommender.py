@@ -11,7 +11,7 @@ SRC_DIR = Path(__file__).resolve().parent.parent / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from api import AIChatRequest, AIParseRequest, AIVoiceParseRequest, RecommendRequest, ai_chat, ai_parse_query, ai_parse_voice, get_foods, get_materials, get_metrics, health, recommend_packaging  # noqa: E402
+from api import AIChatRequest, AIParseRequest, AIVoiceParseRequest, BatchRecommendRequest, RecommendRequest, ai_chat, ai_parse_query, ai_parse_voice, get_foods, get_materials, get_metrics, health, recommend_batch, recommend_packaging  # noqa: E402
 from ai_assistant import _clean_audio_mime  # noqa: E402
 from feedback import append_feedback_log, load_feedback_logs  # noqa: E402
 from recommender import PRESET_COMMODITIES, FoodCommodityInput, PackagingRecommender  # noqa: E402
@@ -186,6 +186,66 @@ class TestPackagingRecommender(unittest.TestCase):
         # Verify AIVoiceParseRequest model validation works cleanly
         req = AIVoiceParseRequest(audio_base64="UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", mime_type="audio/wav;codecs=1")
         self.assertEqual(req.mime_type, "audio/wav;codecs=1")
+
+    def test_large_scale_bulk_packaging_and_batch_api(self) -> None:
+        # 500 kg FIBC jumbo bulk grains
+        fibc_out = self.rec.recommend(
+            FoodCommodityInput(
+                commodity_name="Basmati Rice Bulk Tonnage",
+                commodity_category="grains_legumes",
+                moisture_content_pct=11.0,
+                fat_oil_content_pct=2.0,
+                ph=6.4,
+                respiration_rate="none",
+                desired_shelf_life_days=365,
+                storage_temp_c=25.0,
+                storage_type="ambient",
+                relative_humidity_pct=70.0,
+                transportation_conditions="long_distance_rough",
+                sustainability_preference="cost_optimized",
+                pack_weight_g=500_000.0,
+                batch_quantity=200,
+            )
+        )
+        self.assertEqual(fibc_out["top_recommendations"][0]["material_id"], "SUP_FIBC_JUMBO")
+        self.assertEqual(fibc_out["batch_costing"]["total_commodity_tonnes"], 100.0)
+        self.assertGreater(fibc_out["batch_costing"]["estimated_pallets"], 100)
+
+        # 200 kg drum / IBC liquid oil containment
+        drum_out = self.rec.recommend(
+            FoodCommodityInput(
+                commodity_name="Bulk Groundnut Oil",
+                commodity_category="sauces_pickles_oils",
+                moisture_content_pct=5.0,
+                fat_oil_content_pct=95.0,
+                ph=6.0,
+                respiration_rate="none",
+                desired_shelf_life_days=365,
+                storage_temp_c=25.0,
+                storage_type="ambient",
+                relative_humidity_pct=65.0,
+                transportation_conditions="long_distance_rough",
+                pack_weight_g=200_000.0,
+                batch_quantity=100,
+            )
+        )
+        self.assertEqual(drum_out["top_recommendations"][0]["material_id"], "SUP_HDPE_DRUM_LINER")
+
+        # Enterprise batch endpoint + pagination checks
+        batch = recommend_batch(
+            BatchRecommendRequest(
+                items=[
+                    RecommendRequest(commodity_name="Potato Chips", commodity_category="nuts_oily_snacks", moisture_content_pct=2.0, fat_oil_content_pct=35.0, ph=6.0, desired_shelf_life_days=150, pack_weight_g=50.0, batch_quantity=600_000),
+                    RecommendRequest(commodity_name="Bulk Wheat", commodity_category="grains_legumes", moisture_content_pct=11.0, fat_oil_content_pct=2.0, ph=6.3, desired_shelf_life_days=365, pack_weight_g=500_000.0, batch_quantity=50),
+                ]
+            )
+        )
+        self.assertEqual(batch["count"], 2)
+        self.assertEqual(batch["results"][0]["batch_costing"]["volume_discount_pct"], 35)
+        self.assertGreater(batch["totals"]["total_commodity_tonnes"], 50.0)
+        page2 = get_foods(search=None, category=None, storage_type=None, limit=50, offset=50)
+        self.assertEqual(len(page2["foods"]), 50)
+        self.assertEqual(page2["offset"], 50)
 
     def test_feedback_logging_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

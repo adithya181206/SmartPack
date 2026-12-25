@@ -355,14 +355,25 @@ def compute_target_specifications(
         gas_perm_profile = "Balanced gas and moisture control"
 
     if food.transportation_conditions == "long_distance_rough":
-        mech_req = "High puncture, flex-crack, and drop resistance (45-100 um)"
+        mech_req = "High puncture, flex-crack, and drop resistance"
         thickness_rec = "45 - 100 um"
     elif food.transportation_conditions == "regional_standard":
-        mech_req = "Moderate-to-high tensile and seal integrity (30-75 um)"
+        mech_req = "Moderate-to-high tensile and seal integrity"
         thickness_rec = "30 - 75 um"
     else:
-        mech_req = "Standard retail handling strength (25-50 um)"
+        mech_req = "Standard retail handling strength"
         thickness_rec = "25 - 50 um"
+
+    weight_g = float(getattr(food, "pack_weight_g", 250.0) or 250.0)
+    if weight_g >= 100_000:
+        thickness_rec = "180 - 300 um (FIBC woven / drum liner)"
+        mech_req = "Industrial multi-tonne forklift, sling & tear strength"
+    elif weight_g >= 10_000:
+        thickness_rec = "110 - 200 um (heavy bulk sack / drum liner)"
+        mech_req = "Heavy-duty stack, drop & puncture resistance (10-100 kg)"
+    elif weight_g >= 2_000:
+        thickness_rec = "75 - 135 um (wholesale gusset / bulk pouch)"
+        mech_req = "Reinforced wholesale tear and seal integrity (2-10 kg)"
 
     if food.storage_type == "frozen" or food.storage_temp_c < 0:
         seal_req = "Cold-resistant hermetic heat seal (PE/LLDPE seal layer)"
@@ -449,8 +460,25 @@ def evaluate_material_compatibility(
     if mtype == "rigid_glass" and (food.storage_type == "frozen" or cat in {"fresh_produce", "bakery"}):
         disqualifiers.append("Rigid glass jar is unsuitable for frozen thermal expansion or respiring/bakery ventilation")
 
-    if mid == "SUP_WOVEN_SACK" and cat not in {"grains_legumes", "general"}:
-        disqualifiers.append("Heavy-duty bulk grain sack is designed for dry grains, pulses, and flours")
+    weight_g = float(getattr(food, "pack_weight_g", 250.0) or 250.0)
+    if weight_g >= 5_000 and (mtype in {"rigid_glass", "fiber_molded"} or "Low" in str(mat["mechanical_strength"])):
+        disqualifiers.append(f"Unit weight ({weight_g/1000:.1f} kg) exceeds structural limit for glass/clamshell/thin films; use bulk sack, FIBC, or drum liner")
+    if weight_g >= 25_000 and mid in {"SUP_KRAFT_VALVE", "SUP_RETORT_POUCH", "SUP_MAP_RIGID_TRAY", "SUP_MET_BOPP", "SUP_VAC_PA_PE"}:
+        disqualifiers.append(f"Retail pouch/tray format is not rated for {weight_g/1000:.1f} kg bulk unit loads")
+    if weight_g >= 50_000 and mtype not in {"bulk_fibc", "bulk_drum"} and mid != "SUP_CRATE_EMAP_LINER":
+        disqualifiers.append(f"Thin flexible film/pouch ({mat['typical_thickness_um']} um) is not structurally rated for {weight_g/1000:.1f} kg industrial bulk loads")
+    if mid == "SUP_FIBC_JUMBO" and weight_g < 50_000:
+        disqualifiers.append("FIBC Jumbo Bulk Bag is designed for >= 50 kg industrial bulk loads")
+    if mid == "SUP_FIBC_JUMBO" and (cat in {"fresh_produce", "fresh_meat", "sauces_pickles_oils", "bakery"} or food.moisture_content_pct >= 25.0):
+        disqualifiers.append("FIBC dry bulk sack is not suited for high-moisture liquids, fresh produce, or refrigerated meat")
+    if mid == "SUP_HDPE_DRUM_LINER" and (weight_g < 10_000 or cat in {"fresh_produce", "bakery"}):
+        disqualifiers.append("200L HDPE Drum / IBC liner is sized for >= 10 kg bulk liquids, pastes, oils, or slurries")
+    if mid == "SUP_CRATE_EMAP_LINER" and (cat != "fresh_produce" and food.respiration_rate == "none"):
+        disqualifiers.append("Crate EMAP breather liner is engineered specifically for respiring fresh fruits & vegetables")
+    if mid == "SUP_WOVEN_SACK" and weight_g >= 100_000:
+        disqualifiers.append("Standard 25-50 kg woven grain sack is under-rated for >= 100 kg tonnage; use FIBC Jumbo Bulk Bag")
+    if mid == "SUP_WOVEN_SACK" and cat not in {"grains_legumes", "general", "dry_hygroscopic_powder", "spices_coffee_tea"}:
+        disqualifiers.append("Heavy-duty bulk grain sack is designed for dry grains, pulses, powders, and whole spices")
 
     if food.transportation_conditions == "long_distance_rough" and "Low" in str(mat["mechanical_strength"]):
         disqualifiers.append("Low mechanical strength unsuitable for rough long-distance transport")
@@ -499,7 +527,13 @@ def evaluate_material_compatibility(
         rule_score += 0.14
     if cat in {"processed_meat_map", "cheese_dairy"} and mid == "SUP_VAC_PA_PE":
         rule_score += 0.16
-    if cat == "grains_legumes" and mid == "SUP_WOVEN_SACK":
+    if mid == "SUP_FIBC_JUMBO" and weight_g >= 50_000:
+        rule_score += 0.20
+    if mid == "SUP_HDPE_DRUM_LINER" and weight_g >= 10_000 and (cat == "sauces_pickles_oils" or food.moisture_content_pct >= 25.0):
+        rule_score += 0.20
+    if mid == "SUP_CRATE_EMAP_LINER" and cat == "fresh_produce" and weight_g >= 5_000:
+        rule_score += 0.16
+    if cat == "grains_legumes" and mid == "SUP_WOVEN_SACK" and weight_g < 50_000:
         rule_score += 0.15
     if cat == "spices_coffee_tea" and mid == "SUP_KRAFT_VALVE":
         rule_score += 0.15
@@ -670,8 +704,10 @@ def get_material_image_url(mat: dict[str, Any]) -> str:
         return "/static/images/materials/glass_jar_packaging.png"
     if "KRAFT_VALVE" in mid or "valve" in base:
         return "/static/images/materials/kraft_valve_coffee_pouch.png"
-    if "WOVEN_SACK" in mid or "woven" in base:
+    if "WOVEN_SACK" in mid or "FIBC_JUMBO" in mid or "woven" in base:
         return "/static/images/materials/woven_grain_sack.png"
+    if "HDPE_DRUM_LINER" in mid or mtype == "bulk_drum":
+        return "/static/images/materials/polyolefin_pe_bag.png"
     if "BAGASSE_BOX" in mid or mtype == "fiber_molded" or "bagasse" in base:
         return "/static/images/materials/bagasse_takeaway_box.png"
     if "MET_BOPP" in mid or "metallized" in base:
@@ -746,44 +782,79 @@ def compute_compliance_and_sealing(food: FoodCommodityInput, best: dict[str, Any
 
 
 def compute_batch_costing(food: FoodCommodityInput, best: dict[str, Any] | None) -> dict[str, Any]:
-    """Estimate realistic pack geometry, film surface area, unit price, and batch budget."""
-    weight_g = max(10.0, min(50000.0, float(food.pack_weight_g or 250.0)))
-    qty = max(1, min(5000000, int(food.batch_quantity or 1000)))
+    """Estimate pack geometry, volume discounts, rolls/pallets, and enterprise batch budget."""
+    weight_g = max(1.0, min(2_000_000.0, float(food.pack_weight_g or 250.0)))
+    qty = max(1, min(100_000_000, int(food.batch_quantity or 1000)))
     if not best:
         return {}
 
     mtype = str(best.get("material_type", "")).lower()
     rel_cost = float(best.get("relative_cost_index", 1.2))
-    # Approximate pouch dimensions & surface area (m2 per pack including seals/gusset)
-    scale = (weight_g / 250.0) ** 0.65
-    area_m2 = round(max(0.025, min(1.85, 0.082 * scale)), 4)
+    # Continuous geometric scaling across 1 g sachets up to 1,500 kg FIBC/IBC bulk totes
+    scale = (weight_g / 250.0) ** 0.64
+    area_m2 = round(max(0.015, 0.082 * scale), 4)
+
+    if qty >= 500_000:
+        volume_discount = 0.35
+        scale_tier = "Enterprise Contract / Mass Tonnage"
+    elif qty >= 50_000:
+        volume_discount = 0.24
+        scale_tier = "Industrial Commercial Run"
+    elif qty >= 5_000:
+        volume_discount = 0.12
+        scale_tier = "Mid-Scale Wholesale Run"
+    else:
+        volume_discount = 0.0
+        scale_tier = "Retail / Pilot Batch"
+
+    if weight_g >= 50_000:
+        scale_tier = f"Heavy Bulk Industrial ({scale_tier})"
+    elif weight_g >= 5_000:
+        scale_tier = f"Wholesale Bulk ({scale_tier})"
 
     if mtype == "rigid_glass":
-        unit_usd = round(0.28 * ((weight_g / 250.0) ** 0.45) * (rel_cost / 2.25), 3)
-        pkg_weight_g = round(140.0 * ((weight_g / 250.0) ** 0.65), 1)
+        raw_unit_usd = 0.28 * ((weight_g / 250.0) ** 0.45) * (rel_cost / 2.25)
+        pkg_weight_g = round(140.0 * ((weight_g / 250.0) ** 0.62), 1)
         size_label = f"{int(round(weight_g))} g Rigid Glass Jar + Lug Cap"
     elif mtype in {"rigid_map", "fiber_molded"}:
-        unit_usd = round(0.14 * ((weight_g / 250.0) ** 0.5) * (rel_cost / 1.45), 3)
-        pkg_weight_g = round(24.0 * ((weight_g / 250.0) ** 0.6), 1)
+        raw_unit_usd = 0.14 * ((weight_g / 250.0) ** 0.5) * (rel_cost / 1.45)
+        pkg_weight_g = round(24.0 * ((weight_g / 250.0) ** 0.58), 1)
         size_label = f"{int(round(weight_g))} g Rigid Tray / Clamshell"
+    elif mtype == "bulk_fibc":
+        raw_unit_usd = max(5.2, area_m2 * 1.15 * rel_cost)
+        pkg_weight_g = round(area_m2 * 195.0, 1)
+        kg_lbl = round(weight_g / 1000.0, 1)
+        size_label = f"FIBC Jumbo Tote ({kg_lbl:g} kg bulk payload)"
+    elif mtype == "bulk_drum":
+        raw_unit_usd = max(3.4, area_m2 * 1.05 * rel_cost)
+        pkg_weight_g = round(area_m2 * 165.0, 1)
+        kg_lbl = round(weight_g / 1000.0, 1)
+        size_label = f"HDPE Drum / IBC Aseptic Liner ({kg_lbl:g} kg payload)"
     else:
-        # Flexible pouch / sack baseline: ~$0.38/m2 base polyolefin * relative_cost_index
-        unit_usd = round(max(0.012, area_m2 * 0.44 * rel_cost), 3)
-        # Approximate thickness in um * density ~ 1.05 g/cm3
-        pkg_weight_g = round(area_m2 * 70.0, 1)
+        raw_unit_usd = max(0.008, area_m2 * 0.44 * rel_cost)
+        density_g_m2 = 70.0 if weight_g < 5000 else (115.0 if weight_g < 25000 else 155.0)
+        pkg_weight_g = round(area_m2 * density_g_m2, 1)
         w_mm = int(round(145 * ((weight_g / 250.0) ** 0.33)))
         h_mm = int(round(220 * ((weight_g / 250.0) ** 0.33)))
-        size_label = f"{w_mm} x {h_mm} mm ({int(round(weight_g))} g pack)"
+        weight_lbl = f"{round(weight_g/1000.0, 2):g} kg" if weight_g >= 1000 else f"{int(round(weight_g))} g"
+        size_label = f"{w_mm} x {h_mm} mm ({weight_lbl} unit)"
 
+    unit_usd = round(max(0.005, raw_unit_usd * (1.0 - volume_discount)), 4)
     inr_rate = 85.0
     unit_inr = round(unit_usd * inr_rate, 2)
     batch_usd = round(unit_usd * qty, 2)
     batch_inr = round(unit_inr * qty, 2)
     total_pkg_kg = round((pkg_weight_g * qty) / 1000.0, 2)
+    total_commodity_kg = round((weight_g * qty) / 1000.0, 2)
+    total_commodity_tonnes = round(total_commodity_kg / 1000.0, 3)
+    est_film_rolls = int(math.ceil(total_pkg_kg / 25.0)) if mtype not in {"rigid_glass", "rigid_map", "fiber_molded"} else 0
+    est_pallets = max(1, int(math.ceil(total_commodity_kg / 850.0)))
 
     return {
         "pack_weight_g": round(weight_g, 1),
         "batch_quantity": qty,
+        "scale_tier": scale_tier,
+        "volume_discount_pct": int(round(volume_discount * 100)),
         "recommended_pack_size": size_label,
         "film_area_m2_per_unit": area_m2,
         "est_unit_cost_usd": unit_usd,
@@ -792,6 +863,10 @@ def compute_batch_costing(food: FoodCommodityInput, best: dict[str, Any] | None)
         "total_batch_cost_inr": batch_inr,
         "est_pack_material_g": pkg_weight_g,
         "total_packaging_weight_kg": total_pkg_kg,
+        "total_commodity_kg": total_commodity_kg,
+        "total_commodity_tonnes": total_commodity_tonnes,
+        "estimated_film_rolls_25kg": est_film_rolls,
+        "estimated_pallets": est_pallets,
     }
 
 
@@ -935,13 +1010,24 @@ class PackagingRecommender:
                 elif mid_u in {"SUP_GLASS_AMBER", "SUP_RETORT_POUCH"}:
                     domain_nudge = -0.04
             elif cat_inferred == "sauces_pickles_oils":
-                if mid_u == "SUP_GLASS_AMBER":
+                if mid_u == "SUP_HDPE_DRUM_LINER" and float(food.pack_weight_g or 250.0) >= 10_000:
+                    domain_nudge = 0.09
+                elif mid_u == "SUP_GLASS_AMBER":
                     domain_nudge = 0.075
                 elif mid_u == "SUP_RETORT_POUCH":
                     domain_nudge = 0.045
             elif cat_inferred == "grains_legumes":
-                if mid_u == "SUP_WOVEN_SACK":
+                if mid_u == "SUP_FIBC_JUMBO" and float(food.pack_weight_g or 250.0) >= 50_000:
+                    domain_nudge = 0.09
+                elif mid_u == "SUP_WOVEN_SACK":
                     domain_nudge = 0.06
+            elif cat_inferred == "fresh_produce" and float(food.pack_weight_g or 250.0) >= 5_000:
+                if mid_u == "SUP_CRATE_EMAP_LINER":
+                    domain_nudge = 0.08
+            if float(food.pack_weight_g or 250.0) >= 50_000 and mid_u == "SUP_FIBC_JUMBO":
+                domain_nudge = max(domain_nudge, 0.09)
+            elif float(food.pack_weight_g or 250.0) >= 5_000 and mid_u == "SUP_WOVEN_SACK":
+                domain_nudge = max(domain_nudge, 0.07)
 
             # Prevent multiple valid materials from saturating flat at 100.0 so fit+efficiency cleanly ranks #1
             cost_tie = -0.008 * float(mat["relative_cost_index"]) if not comp["disqualifiers"] else 0.0
@@ -1076,4 +1162,111 @@ class PackagingRecommender:
                 "estimated_shelf_life_days": best["estimated_shelf_life_days"] if best else food.desired_shelf_life_days,
             },
             "model_active": self.model is not None,
+        }
+
+    def recommend_batch(self, foods: list[FoodCommodityInput], top_k: int = 3) -> dict[str, Any]:
+        """Process multiple commodities in a single vectorized ML batch pass for enterprise scale."""
+        if not foods:
+            return {"count": 0, "results": [], "totals": {"total_commodity_tonnes": 0.0, "total_packaging_weight_kg": 0.0, "total_batch_cost_usd": 0.0, "total_batch_cost_inr": 0.0}}
+
+        materials = self.materials
+        specs_list = [compute_target_specifications(f, self.food_reqs) for f in foods]
+
+        # Single vectorized RandomForest predict_proba across all (food x material) pairs
+        ml_probs_all = None
+        ml_classes: list[str] = []
+        if self.model is not None:
+            feat_names = self.model.feature_names_
+            all_rows = [
+                build_feature_row(f, m, specs_list[idx])
+                for idx, f in enumerate(foods)
+                for m in materials
+            ]
+            X_all = np.array([[r[c] for c in feat_names] for r in all_rows], dtype=np.float64)
+            ml_probs_all = self.model.predict_proba(X_all)
+            ml_classes = list(self.model.classes_)
+
+        n_mats = len(materials)
+        results: list[dict[str, Any]] = []
+        sum_tonnes = 0.0
+        sum_pkg_kg = 0.0
+        sum_cost_usd = 0.0
+        sum_cost_inr = 0.0
+
+        for f_idx, food in enumerate(foods):
+            specs = specs_list[f_idx]
+            slice_probs = ml_probs_all[f_idx * n_mats : (f_idx + 1) * n_mats] if ml_probs_all is not None else None
+            # Reuse core scoring logic deterministically per item
+            candidates = []
+            for m_idx, mat in enumerate(materials):
+                comp = evaluate_material_compatibility(food, mat, specs)
+                shelf = estimate_material_shelf_life(food, mat, specs, comp)
+                if slice_probs is not None:
+                    probs_arr = slice_probs[m_idx]
+                    prob_map = {cls: float(probs_arr[j]) for j, cls in enumerate(ml_classes)}
+                    ml_score = prob_map.get("Suitable", 0.0) + 0.45 * prob_map.get("Conditional", 0.0)
+                    combined = 0.55 * comp["rule_score"] + 0.45 * ml_score
+                else:
+                    combined = comp["rule_score"]
+                if comp["disqualifiers"]:
+                    combined = min(combined, 0.25)
+
+                pref_bonus = 0.0
+                if not comp["disqualifiers"]:
+                    if food.sustainability_preference == "eco_first":
+                        pref_bonus = 0.14 if bool(mat["sustainable"]) else (0.06 if bool(mat["recyclable"]) else 0.0)
+                    elif food.sustainability_preference == "cost_optimized":
+                        pref_bonus = max(0.0, (1.6 - float(mat["relative_cost_index"])) * 0.12)
+                    elif food.sustainability_preference == "balanced":
+                        pref_bonus = 0.025 if bool(mat["sustainable"]) else (0.015 if bool(mat["recyclable"]) else 0.0)
+
+                cost_tie = -0.008 * float(mat["relative_cost_index"]) if not comp["disqualifiers"] else 0.0
+                score = round(max(1.0, min(99.5, (combined * 0.89 + pref_bonus + cost_tie) * 100.0)), 1)
+                candidates.append({
+                    "material_id": mat["material_id"],
+                    "display_name": mat["display_name"],
+                    "format_type": str(mat.get("format_type", "Flexible Film / Pouch")),
+                    "otr": float(mat["otr"]),
+                    "wvtr": float(mat["wvtr"]),
+                    "relative_cost_index": float(mat["relative_cost_index"]),
+                    "material_type": mat["material_type"],
+                    "match_score_pct": score,
+                    "suitability_status": "Unsuitable" if comp["disqualifiers"] else comp["rule_label"],
+                    "estimated_shelf_life_days": shelf["estimated_shelf_life_days"],
+                    "image_url": get_material_image_url(mat),
+                })
+
+            candidates.sort(key=lambda x: (x["suitability_status"] != "Unsuitable", x["match_score_pct"]), reverse=True)
+            valid = [c for c in candidates if c["suitability_status"] != "Unsuitable"]
+            top = (valid if valid else candidates)[:top_k]
+            best = top[0] if top else None
+            costing = compute_batch_costing(food, best)
+
+            sum_tonnes += float(costing.get("total_commodity_tonnes", 0.0))
+            sum_pkg_kg += float(costing.get("total_packaging_weight_kg", 0.0))
+            sum_cost_usd += float(costing.get("total_batch_cost_usd", 0.0))
+            sum_cost_inr += float(costing.get("total_batch_cost_inr", 0.0))
+
+            results.append({
+                "commodity_name": food.commodity_name,
+                "inferred_category": specs["inferred_category"],
+                "recommended_material": best["display_name"] if best else "N/A",
+                "format_type": best["format_type"] if best else "N/A",
+                "match_score_pct": best["match_score_pct"] if best else 0.0,
+                "estimated_shelf_life_days": best["estimated_shelf_life_days"] if best else food.desired_shelf_life_days,
+                "target_otr": f"{specs['target_otr_min']}-{specs['target_otr_max']}",
+                "target_wvtr": f"{specs['target_wvtr_min']}-{specs['target_wvtr_max']}",
+                "batch_costing": costing,
+                "alternatives": top[1:],
+            })
+
+        return {
+            "count": len(results),
+            "results": results,
+            "totals": {
+                "total_commodity_tonnes": round(sum_tonnes, 3),
+                "total_packaging_weight_kg": round(sum_pkg_kg, 2),
+                "total_batch_cost_usd": round(sum_cost_usd, 2),
+                "total_batch_cost_inr": round(sum_cost_inr, 2),
+            },
         }

@@ -819,13 +819,26 @@
                 </select>
                 <div class="form-grid" style="margin-top:0.55rem;">
                   <div>
-                    <label for="pack_weight_g">Pack Weight (g)</label>
-                    <input id="pack_weight_g" type="number" min="5" max="50000" value="250" />
+                    <label for="pack_weight_val">Unit Weight</label>
+                    <div style="display:flex;gap:0.3rem;">
+                      <input id="pack_weight_val" type="number" step="any" min="0.01" value="250" style="flex:1;min-width:0;" />
+                      <select id="pack_weight_unit" style="width:68px;padding:0.42rem 0.3rem;">
+                        <option value="g" selected>g</option>
+                        <option value="kg">kg</option>
+                        <option value="t">MT</option>
+                      </select>
+                    </div>
                   </div>
                   <div>
                     <label for="batch_quantity">Batch Units</label>
-                    <input id="batch_quantity" type="number" min="1" max="5000000" value="1000" />
+                    <input id="batch_quantity" type="number" min="1" max="100000000" value="1000" />
                   </div>
+                </div>
+                <div class="chip-row" style="margin-top:0.45rem;">
+                  <button type="button" class="chip-btn" onclick="setScalePreset(250,'g',1000)">250g &times; 1k</button>
+                  <button type="button" class="chip-btn" onclick="setScalePreset(25,'kg',2000)">25kg &times; 2k Sacks</button>
+                  <button type="button" class="chip-btn" onclick="setScalePreset(500,'kg',50)">500kg &times; 50 FIBC</button>
+                  <button type="button" class="chip-btn" onclick="setScalePreset(250,'g',200000)">250g &times; 200k</button>
                 </div>
                 <p class="muted" style="margin:0.6rem 0 0;font-size:0.78rem;">
                   Fill all <strong>12 required fields</strong> and click below to generate packaging specs, batch costing &amp; compliance notes.
@@ -1000,6 +1013,7 @@
 
       <div class="sub-tabs">
         <button class="sub-tab-btn active" id="tt-datasets" onclick="switchToolsTab('datasets', this)">Datasets Explorer</button>
+        <button class="sub-tab-btn" id="tt-batch" onclick="switchToolsTab('batch', this)">Bulk Batch Processor</button>
         <button class="sub-tab-btn" id="tt-feedback" onclick="switchToolsTab('feedback', this)">Lab Feedback &amp; Active Learning</button>
         <button class="sub-tab-btn" id="tt-metrics" onclick="switchToolsTab('metrics', this)">ML Model Evaluation</button>
       </div>
@@ -1008,7 +1022,7 @@
       <div id="tools-datasets">
         <div class="chip-row" style="margin-bottom:0.75rem;">
           <button class="chip-btn" onclick="showDatasetSub('foods')">Food Commodities (1,510+)</button>
-          <button class="chip-btn" onclick="showDatasetSub('materials')">Packaging Materials (50)</button>
+          <button class="chip-btn" onclick="showDatasetSub('materials')">Packaging Materials (53)</button>
           <button class="chip-btn" onclick="showDatasetSub('obs')">Git Lab Observations (197)</button>
         </div>
 
@@ -1034,6 +1048,13 @@
               <thead><tr><th>Food Commodity</th><th>Source Category</th><th>Moisture %</th><th>Fat %</th><th>pH</th><th>Respiration</th><th>Storage</th><th>Action</th></tr></thead>
               <tbody id="foodsTableBody"></tbody>
             </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.55rem;flex-wrap:wrap;gap:0.5rem;">
+            <span id="foodsPageInfo" class="muted"></span>
+            <div style="display:flex;gap:0.4rem;">
+              <button type="button" class="btn-sm" id="foodsPrevBtn" onclick="pageFoods(-1)">Prev 100</button>
+              <button type="button" class="btn-sm" id="foodsNextBtn" onclick="pageFoods(1)">Next 100</button>
+            </div>
           </div>
         </div>
 
@@ -1068,7 +1089,29 @@
         </div>
       </div>
 
-      <!-- Drawer Tab 2: Lab Feedback -->
+      <!-- Drawer Tab 2: Bulk Batch CSV Processor -->
+      <div id="tools-batch" class="hidden">
+        <div class="form-group-box">
+          <div class="form-group-title">Enterprise Multi-SKU Batch Analysis (Up to 500 Items / Upload)</div>
+          <p class="section-sub">Paste CSV lines or upload a <code>.csv</code> file (<code>commodity_name,category,moisture_pct,fat_pct,ph,respiration,shelf_days,temp_c,storage_type,rh_pct,transport,goal,pack_weight_g,batch_quantity</code>).</p>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;align-items:center;">
+            <input type="file" id="batchCsvFile" accept=".csv,.txt" style="max-width:260px;" onchange="loadBatchCsvFile(this)" />
+            <button type="button" class="btn-sm" onclick="loadSampleBatchCsv()">Load Sample Bulk CSV</button>
+            <button type="button" class="btn-sm" style="background:var(--primary);color:#fff;border-color:var(--primary);" onclick="runBulkBatch()">Run Batch Analysis</button>
+            <button type="button" class="btn-sm hidden" id="downloadBatchCsvBtn" onclick="downloadBatchResultsCsv()">Export Results CSV</button>
+          </div>
+          <textarea id="batchCsvInput" rows="5" placeholder="commodity_name,category,moisture_pct,fat_pct,ph,respiration,shelf_days,temp_c,storage_type,rh_pct,transport,goal,pack_weight_g,batch_quantity"></textarea>
+        </div>
+        <div id="batchResultsSummary" class="muted" style="margin:0.65rem 0;"></div>
+        <div class="table-scroll hidden" id="batchResultsTableWrap">
+          <table>
+            <thead><tr><th>Commodity</th><th>Scale / Unit</th><th>Top Packaging Material</th><th>Format</th><th>Score</th><th>Unit Cost</th><th>Total Batch Cost</th><th>Payload (MT)</th></tr></thead>
+            <tbody id="batchResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Drawer Tab 3: Lab Feedback -->
       <div id="tools-feedback" class="hidden">
         <div class="layout-2col">
           <div class="form-group-box">
@@ -1162,7 +1205,7 @@
 
     function openToolsModal(subTab) {
       document.getElementById('toolsModal').classList.remove('hidden');
-      const btnMap = { datasets: 'tt-datasets', feedback: 'tt-feedback', metrics: 'tt-metrics' };
+      const btnMap = { datasets: 'tt-datasets', batch: 'tt-batch', feedback: 'tt-feedback', metrics: 'tt-metrics' };
       switchToolsTab(subTab || 'datasets', document.getElementById(btnMap[subTab] || 'tt-datasets'));
     }
 
@@ -1171,7 +1214,7 @@
     }
 
     function switchToolsTab(tab, btn) {
-      ['datasets', 'feedback', 'metrics'].forEach(t => {
+      ['datasets', 'batch', 'feedback', 'metrics'].forEach(t => {
         document.getElementById('tools-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('#toolsModal .sub-tab-btn').forEach(b => b.classList.remove('active'));
@@ -1266,6 +1309,7 @@
       document.getElementById('relative_humidity_pct').value = '';
       document.getElementById('transportation_conditions').value = '';
       document.getElementById('sustainability_preference').value = '';
+      setScalePreset(250, 'g', 1000);
       document.getElementById('formError').classList.add('hidden');
       document.getElementById('outputCol').classList.add('hidden');
       document.getElementById('advisorShell').classList.remove('analyzed');
@@ -1313,14 +1357,48 @@
       showToast(`Filled form for "${name}" — choose Optimization Goal & click Analyze & Recommend`);
     }
 
+    function setScalePreset(val, unit, qty) {
+      document.getElementById('pack_weight_val').value = val;
+      document.getElementById('pack_weight_unit').value = unit;
+      document.getElementById('batch_quantity').value = qty;
+      showToast(`Scale set: ${val}${unit} × ${qty.toLocaleString()} units`);
+    }
+
+    function setPackWeightFromGrams(grams) {
+      const g = parseFloat(grams || 250);
+      const valEl = document.getElementById('pack_weight_val');
+      const unitEl = document.getElementById('pack_weight_unit');
+      if (!valEl || !unitEl) return;
+      if (g >= 1000000) {
+        valEl.value = +(g / 1000000).toFixed(3);
+        unitEl.value = 't';
+      } else if (g >= 1000) {
+        valEl.value = +(g / 1000).toFixed(3);
+        unitEl.value = 'kg';
+      } else {
+        valEl.value = +g.toFixed(1);
+        unitEl.value = 'g';
+      }
+    }
+
+    function getPackWeightGrams() {
+      const raw = parseFloat(document.getElementById('pack_weight_val')?.value || '250');
+      const unit = document.getElementById('pack_weight_unit')?.value || 'g';
+      const mult = unit === 't' ? 1000000 : (unit === 'kg' ? 1000 : 1);
+      return Math.max(1, Math.min(2000000, (Number.isNaN(raw) ? 250 : raw) * mult));
+    }
+
     function fillFoodForm(f) {
       ['commodity_name', 'commodity_category', 'moisture_content_pct', 'fat_oil_content_pct', 'ph',
        'respiration_rate', 'desired_shelf_life_days', 'storage_temp_c', 'relative_humidity_pct', 'transportation_conditions',
-       'pack_weight_g', 'batch_quantity']
+       'batch_quantity']
         .forEach(k => {
           const el = document.getElementById(k);
           if (el && f[k] !== undefined && f[k] !== null) el.value = f[k];
         });
+      if (f.pack_weight_g !== undefined && f.pack_weight_g !== null) {
+        setPackWeightFromGrams(f.pack_weight_g);
+      }
       if (f.storage_type) {
         document.getElementById('storage_type').value = f.storage_type;
         document.querySelectorAll('.seg-btn[data-storage]').forEach(b => {
@@ -1408,8 +1486,8 @@
         relative_humidity_pct: parseFloat(document.getElementById('relative_humidity_pct').value),
         transportation_conditions: document.getElementById('transportation_conditions').value,
         sustainability_preference: document.getElementById('sustainability_preference').value,
-        pack_weight_g: parseFloat(document.getElementById('pack_weight_g').value || '250'),
-        batch_quantity: parseInt(document.getElementById('batch_quantity').value || '1000', 10),
+        pack_weight_g: getPackWeightGrams(),
+        batch_quantity: Math.max(1, Math.min(100000000, parseInt(document.getElementById('batch_quantity').value || '1000', 10))),
         top_k: 6
       };
     }
@@ -1900,13 +1978,19 @@
 
       const bc = data.batch_costing || {};
       document.getElementById('batchCostBox').innerHTML = bc.recommended_pack_size ? `
-        <div class="metrics-strip" style="margin-top:0;">
-          <div><strong>Pack Size:</strong><br/>${bc.recommended_pack_size}</div>
-          <div><strong>Est. Unit Price:</strong><br/>$${bc.est_unit_cost_usd} (&#8377;${bc.est_unit_cost_inr})</div>
-          <div><strong>Batch (${bc.batch_quantity} units):</strong><br/>$${bc.total_batch_cost_usd} (&#8377;${bc.total_batch_cost_inr})</div>
-          <div><strong>Packaging Weight:</strong><br/>${bc.est_pack_material_g} g/pack (${bc.total_packaging_weight_kg} kg batch)</div>
+        <div style="margin-bottom:0.45rem;">
+          <span class="badge badge-git">${bc.scale_tier || 'Standard Batch'}</span>
+          ${bc.volume_discount_pct ? `<span class="badge badge-eco">-${bc.volume_discount_pct}% Volume Discount</span>` : ''}
         </div>
-        <div class="muted" style="font-size:0.75rem;">Film / surface area ~ ${bc.film_area_m2_per_unit} m&sup2;/unit (indicative converter budget).</div>
+        <div class="metrics-strip" style="margin-top:0;">
+          <div><strong>Unit / Format:</strong><br/>${bc.recommended_pack_size}</div>
+          <div><strong>Est. Unit Price:</strong><br/>$${bc.est_unit_cost_usd} (&#8377;${bc.est_unit_cost_inr})</div>
+          <div><strong>Batch (${Number(bc.batch_quantity).toLocaleString()} units):</strong><br/>$${Number(bc.total_batch_cost_usd).toLocaleString()} (&#8377;${Number(bc.total_batch_cost_inr).toLocaleString()})</div>
+          <div><strong>Total Commodity:</strong><br/>${Number(bc.total_commodity_kg).toLocaleString()} kg (${bc.total_commodity_tonnes} MT)</div>
+          <div><strong>Packaging Mass:</strong><br/>${bc.est_pack_material_g} g/unit (${Number(bc.total_packaging_weight_kg).toLocaleString()} kg total)</div>
+          <div><strong>Logistics / Rolls:</strong><br/>${bc.estimated_film_rolls_25kg ? bc.estimated_film_rolls_25kg + ' rolls (25kg) &bull; ' : ''}${bc.estimated_pallets} pallets</div>
+        </div>
+        <div class="muted" style="font-size:0.75rem;">Material surface ~ ${bc.film_area_m2_per_unit} m&sup2;/unit (converter scale budget).</div>
       ` : '<p class="muted">No costing data.</p>';
 
       const eq = data.equipment_and_sealing || {};
@@ -2105,11 +2189,26 @@
       `;
     }
 
-    async function loadFoodsTable() {
+    let foodsOffset = 0;
+    const FOODS_PAGE_SIZE = 100;
+    let lastBatchData = null;
+
+    function pageFoods(dir) {
+      foodsOffset = Math.max(0, foodsOffset + dir * FOODS_PAGE_SIZE);
+      loadFoodsTable(true);
+    }
+
+    async function loadFoodsTable(keepOffset) {
+      if (!keepOffset) foodsOffset = 0;
       const q = encodeURIComponent(document.getElementById('dsFoodSearch').value);
       const cat = encodeURIComponent(document.getElementById('dsFoodCat').value);
-      const res = await fetch(`/api/foods?search=${q}&category=${cat}&limit=100`);
+      const res = await fetch(`/api/foods?search=${q}&category=${cat}&limit=${FOODS_PAGE_SIZE}&offset=${foodsOffset}`);
       const data = await res.json();
+      const start = data.matched_count ? foodsOffset + 1 : 0;
+      const end = Math.min(data.matched_count, foodsOffset + data.foods.length);
+      document.getElementById('foodsPageInfo').textContent = `Showing ${start}-${end} of ${data.matched_count} matched foods`;
+      document.getElementById('foodsPrevBtn').disabled = foodsOffset === 0;
+      document.getElementById('foodsNextBtn').disabled = end >= data.matched_count;
       document.getElementById('foodsTableBody').innerHTML = data.foods.map(f => `
         <tr>
           <td><strong>${f.commodity_name}</strong></td>
@@ -2122,6 +2221,104 @@
           <td><button class="btn-sm" onclick='useFoodFromDataset(${JSON.stringify(f).replace(/'/g, "&#39;")})'>Fill Form</button></td>
         </tr>
       `).join('');
+    }
+
+    function loadSampleBatchCsv() {
+      document.getElementById('batchCsvInput').value = [
+        'commodity_name,category,moisture_pct,fat_pct,ph,respiration,shelf_days,temp_c,storage_type,rh_pct,transport,goal,pack_weight_g,batch_quantity',
+        'Basmati Rice (Export Bulk),grains_legumes,11.0,2.0,6.4,none,365,25,ambient,70,long_distance_rough,cost_optimized,500000,120',
+        'Cold-Pressed Groundnut Oil (Drum),sauces_pickles_oils,5.0,95.0,6.0,none,365,25,ambient,65,long_distance_rough,balanced,200000,80',
+        'Fresh Export Alphonso Mangoes,fresh_produce,82.0,0.4,4.2,medium,16,8,chilled,90,long_distance_rough,balanced,15000,3000',
+        'Masala Potato Chips (Mass Retail),nuts_oily_snacks,2.0,34.0,6.0,none,150,25,ambient,65,long_distance_rough,cost_optimized,50,500000'
+      ].join('\n');
+    }
+
+    function loadBatchCsvFile(inputEl) {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('batchCsvInput').value = String(reader.result || '');
+      };
+      reader.readAsText(file);
+    }
+
+    async function runBulkBatch() {
+      const raw = document.getElementById('batchCsvInput').value.trim();
+      if (!raw) { loadSampleBatchCsv(); }
+      const lines = document.getElementById('batchCsvInput').value.trim().split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return;
+      const hasHeader = lines[0].toLowerCase().includes('commodity_name');
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      const items = dataLines.slice(0, 500).map(line => {
+        const c = line.split(',').map(x => x.trim());
+        return {
+          commodity_name: c[0] || 'Food Item',
+          commodity_category: c[1] || 'auto',
+          moisture_content_pct: parseFloat(c[2] ?? '10'),
+          fat_oil_content_pct: parseFloat(c[3] ?? '5'),
+          ph: parseFloat(c[4] ?? '6.0'),
+          respiration_rate: c[5] || 'none',
+          desired_shelf_life_days: parseInt(c[6] ?? '90', 10),
+          storage_temp_c: parseFloat(c[7] ?? '25'),
+          storage_type: c[8] || 'ambient',
+          relative_humidity_pct: parseFloat(c[9] ?? '60'),
+          transportation_conditions: c[10] || 'regional_standard',
+          sustainability_preference: c[11] || 'balanced',
+          pack_weight_g: parseFloat(c[12] ?? '250'),
+          batch_quantity: parseInt(c[13] ?? '1000', 10),
+        };
+      });
+
+      const res = await fetch('/api/recommend/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, top_k: 3 })
+      });
+      if (!res.ok) {
+        showToast('Batch error: ' + await res.text());
+        return;
+      }
+      lastBatchData = await res.json();
+      const t = lastBatchData.totals;
+      document.getElementById('batchResultsSummary').innerHTML = `
+        <strong>Processed ${lastBatchData.count} SKUs:</strong>
+        <span class="badge badge-eco">${t.total_commodity_tonnes} MT Commodity</span>
+        <span class="badge">${Number(t.total_packaging_weight_kg).toLocaleString()} kg Packaging</span>
+        <span class="badge badge-git">Total Budget: $${Number(t.total_batch_cost_usd).toLocaleString()} (&#8377;${Number(t.total_batch_cost_inr).toLocaleString()})</span>
+      `;
+      document.getElementById('batchResultsBody').innerHTML = lastBatchData.results.map(r => {
+        const bc = r.batch_costing || {};
+        return `<tr>
+          <td><strong>${r.commodity_name}</strong></td>
+          <td>${bc.recommended_pack_size || ''} &times; ${Number(bc.batch_quantity || 0).toLocaleString()}</td>
+          <td><strong>${r.recommended_material}</strong></td>
+          <td class="muted">${r.format_type}</td>
+          <td>${r.match_score_pct}%</td>
+          <td>$${bc.est_unit_cost_usd} (&#8377;${bc.est_unit_cost_inr})</td>
+          <td>$${Number(bc.total_batch_cost_usd || 0).toLocaleString()} (&#8377;${Number(bc.total_batch_cost_inr || 0).toLocaleString()})</td>
+          <td>${bc.total_commodity_tonnes} MT</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('batchResultsTableWrap').classList.remove('hidden');
+      document.getElementById('downloadBatchCsvBtn').classList.remove('hidden');
+    }
+
+    function downloadBatchResultsCsv() {
+      if (!lastBatchData) return;
+      const header = ['commodity_name', 'recommended_material', 'format_type', 'match_score_pct', 'estimated_shelf_life_days', 'pack_size', 'batch_quantity', 'total_commodity_tonnes', 'unit_cost_usd', 'total_batch_cost_usd', 'total_batch_cost_inr'];
+      const rows = lastBatchData.results.map(r => {
+        const bc = r.batch_costing || {};
+        return [r.commodity_name, r.recommended_material, r.format_type, r.match_score_pct, r.estimated_shelf_life_days, bc.recommended_pack_size, bc.batch_quantity, bc.total_commodity_tonnes, bc.est_unit_cost_usd, bc.total_batch_cost_usd, bc.total_batch_cost_inr]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smartpack_bulk_recommendations.csv';
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function useFoodFromDataset(f) {

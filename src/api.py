@@ -48,9 +48,14 @@ class RecommendRequest(BaseModel):
     relative_humidity_pct: float = Field(60.0, ge=5.0, le=100.0)
     transportation_conditions: Literal["local_gentle", "regional_standard", "long_distance_rough"] = "regional_standard"
     sustainability_preference: Literal["balanced", "eco_first", "performance_first", "cost_optimized"] = "balanced"
-    pack_weight_g: float = Field(250.0, ge=5.0, le=50000.0)
-    batch_quantity: int = Field(1000, ge=1, le=5000000)
+    pack_weight_g: float = Field(250.0, ge=1.0, le=2_000_000.0)
+    batch_quantity: int = Field(1000, ge=1, le=100_000_000)
     top_k: int = Field(6, ge=1, le=15)
+
+
+class BatchRecommendRequest(BaseModel):
+    items: list[RecommendRequest] = Field(..., min_length=1, max_length=500)
+    top_k: int = Field(3, ge=1, le=10)
 
 
 class FeedbackRequest(BaseModel):
@@ -160,7 +165,8 @@ def get_foods(
     search: str | None = Query(None),
     category: str | None = Query(None),
     storage_type: str | None = Query(None),
-    limit: int = Query(50, ge=1, le=1000),
+    limit: int = Query(50, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
 ) -> dict[str, object]:
     items = list(recommender.food_commodities)
     if category:
@@ -176,10 +182,14 @@ def get_foods(
             or q in str(f.get("aliases", "")).lower()
             or q in str(f.get("data_source", "")).lower()
         ]
+    off = offset if isinstance(offset, int) else 0
+    lim = limit if isinstance(limit, int) else 50
     return {
         "total_catalog_foods": len(recommender.food_commodities),
         "matched_count": len(items),
-        "foods": items[:limit],
+        "offset": off,
+        "limit": lim,
+        "foods": items[off : off + lim],
     }
 
 
@@ -209,13 +219,22 @@ def get_materials(
 @app.get("/api/observations")
 def get_observations(
     material: str | None = Query(None),
-    limit: int = Query(100, ge=1, le=250),
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
 ) -> dict[str, object]:
     items = list(recommender.observations)
     if material:
         q = material.lower()
         items = [o for o in items if q in str(o["base_material"]).lower()]
-    return {"total_cleaned_observations": len(recommender.observations), "observations": items[:limit]}
+    off = offset if isinstance(offset, int) else 0
+    lim = limit if isinstance(limit, int) else 100
+    return {
+        "total_cleaned_observations": len(recommender.observations),
+        "matched_count": len(items),
+        "offset": off,
+        "limit": lim,
+        "observations": items[off : off + lim],
+    }
 
 
 @app.get("/api/metrics")
@@ -244,6 +263,30 @@ def recommend_packaging(req: RecommendRequest) -> dict[str, object]:
         batch_quantity=req.batch_quantity,
     )
     return recommender.recommend(food, top_k=req.top_k)
+
+
+@app.post("/api/recommend/batch")
+def recommend_batch(req: BatchRecommendRequest) -> dict[str, object]:
+    foods = [
+        FoodCommodityInput(
+            commodity_name=item.commodity_name,
+            commodity_category=item.commodity_category,
+            moisture_content_pct=item.moisture_content_pct,
+            fat_oil_content_pct=item.fat_oil_content_pct,
+            ph=item.ph,
+            respiration_rate=item.respiration_rate,
+            desired_shelf_life_days=item.desired_shelf_life_days,
+            storage_temp_c=item.storage_temp_c,
+            storage_type=item.storage_type,
+            relative_humidity_pct=item.relative_humidity_pct,
+            transportation_conditions=item.transportation_conditions,
+            sustainability_preference=item.sustainability_preference,
+            pack_weight_g=item.pack_weight_g,
+            batch_quantity=item.batch_quantity,
+        )
+        for item in req.items
+    ]
+    return recommender.recommend_batch(foods, top_k=req.top_k)
 
 
 @app.get("/api/feedback")
